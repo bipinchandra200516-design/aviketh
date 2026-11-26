@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-serif: 'Cormorant Garamond', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #FDF8F0;
+    color: #2C1414;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-serif);
+  }
+}
+
+@layer utilities {
+  .bg-silk-gradient {
+    background: radial-gradient(circle at top right, rgba(232, 201, 114, 0.18), transparent 45%),
+      radial-gradient(circle at bottom left, rgba(122, 18, 32, 0.08), transparent 45%),
+      #FDF8F0;
+  }
+
+  .bg-maroon-royal {
+    background: linear-gradient(135deg, #580A15 0%, #7A1220 55%, #5F0C17 100%);
+  }
+
+  .gold-shimmer-border {
+    border-color: rgba(199, 150, 52, 0.45);
+  }
+
+  .card-heritage {
+    background: rgba(255, 252, 247, 0.92);
+    border: 1px solid rgba(199, 150, 52, 0.28);
+    box-shadow: 0 10px 30px -12px rgba(88, 10, 21, 0.1);
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
