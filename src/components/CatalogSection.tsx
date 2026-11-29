@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Eye, FileImage, Heart, Plus, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { COLLECTIONS, SUPER_CATEGORY_LABELS } from '../data/catalog';
 import { CollectionItem, OccasionTag, SuperCategory } from '../types';
+import { Reveal } from './ScrollReveal';
 
 interface CatalogSectionProps {
   superCategory: SuperCategory;
@@ -214,17 +215,17 @@ export function CatalogSection({
         </div>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7">
-          {filteredCollections.map((item) => {
+          {filteredCollections.map((item, idx) => {
             const activeIdx = activeVariants[item.id] ?? 0;
             const currentVariant = item.variants[activeIdx] ?? item.variants[0];
             const currentPrice = item.startingPrice + (currentVariant.priceOffset ?? 0);
             const isSaved = wishlistIds.includes(item.id);
 
             return (
-              <article
-                key={item.id}
-                className="card-heritage rounded-2xl overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
-              >
+              <Reveal key={item.id} delayMs={(idx % 3) * 75} className="h-full">
+                <article
+                  className="card-heritage rounded-2xl overflow-hidden flex flex-col h-full transition-all duration-300 hover:-translate-y-1.5"
+                >
                 {/* Main Image Preview */}
                 <div className="relative aspect-[4/3] bg-[#F4EAD8] overflow-hidden group">
                   <img
@@ -359,7 +360,7 @@ export function CatalogSection({
                       <button
                         type="button"
                         onClick={() => onQuickAdd(item, activeIdx)}
-                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-maroon-royal text-white text-xs font-semibold hover:brightness-110 transition-all shadow-sm cursor-pointer"
+                        className="shimmer-sheen inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-maroon-royal text-white text-xs font-semibold hover:brightness-110 transition-all shadow-sm cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5 text-[#F5DC8E]" />
                         <span>Add</span>
@@ -367,7 +368,8 @@ export function CatalogSection({
                     </div>
                   </div>
                 </div>
-              </article>
+                </article>
+              </Reveal>
             );
           })}
         </div>

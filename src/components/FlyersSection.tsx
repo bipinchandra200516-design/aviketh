@@ -1,6 +1,7 @@
 import { Download, Expand, FileImage, X } from 'lucide-react';
 import { COLLECTIONS } from '../data/catalog';
 import { CollectionItem } from '../types';
+import { Reveal } from './ScrollReveal';
 
 interface FlyersSectionProps {
   onOpenFlyer: (item: CollectionItem) => void;
@@ -29,32 +30,33 @@ export function FlyersSection({ onOpenFlyer }: FlyersSectionProps) {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
-          {COLLECTIONS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onOpenFlyer(item)}
-              className="group relative rounded-2xl overflow-hidden border border-[#C89B3C]/35 bg-white shadow-sm hover:shadow-xl transition-all text-left cursor-pointer"
-            >
-              <div className="aspect-[9/10] overflow-hidden bg-[#FDF8F0]">
-                <img
-                  src={item.flyerImage}
-                  alt={`${item.title} official catalog flyer`}
-                  loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-              </div>
-              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/35 transition-colors flex items-center justify-center">
-                <span className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white text-[#580A15] text-xs font-bold shadow-lg">
-                  <Expand className="w-3.5 h-3.5" />
-                  View Flyer
-                </span>
-              </div>
-              <div className="p-2.5 bg-white border-t border-[#C89B3C]/20">
-                <div className="text-xs font-bold text-[#3D0710] truncate">{item.title}</div>
-                <div className="text-[11px] text-[#8E6319] font-medium">{item.priceLabel}</div>
-              </div>
-            </button>
+          {COLLECTIONS.map((item, idx) => (
+            <Reveal key={item.id} delayMs={(idx % 5) * 60}>
+              <button
+                type="button"
+                onClick={() => onOpenFlyer(item)}
+                className="group relative w-full rounded-2xl overflow-hidden border border-[#C89B3C]/40 bg-white shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all text-left cursor-pointer"
+              >
+                <div className="aspect-[9/10] overflow-hidden bg-[#FDF8F0]">
+                  <img
+                    src={item.flyerImage}
+                    alt={`${item.title} official catalog flyer`}
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/35 transition-colors flex items-center justify-center">
+                  <span className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white text-[#580A15] text-xs font-bold shadow-lg">
+                    <Expand className="w-3.5 h-3.5" />
+                    View Flyer
+                  </span>
+                </div>
+                <div className="p-2.5 bg-white border-t border-[#C89B3C]/20">
+                  <div className="text-xs font-bold text-[#3D0710] truncate">{item.title}</div>
+                  <div className="text-[11px] text-[#8E6319] font-medium">{item.priceLabel}</div>
+                </div>
+              </button>
+            </Reveal>
           ))}
         </div>
       </div>

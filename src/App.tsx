@@ -10,6 +10,7 @@ import { InfoSections } from './components/InfoSections';
 import { LogoIntro } from './components/LogoIntro';
 import { Navbar } from './components/Navbar';
 import { ProductModal } from './components/ProductModal';
+import { BackToTopButton, CraftMarquee, ScrollProgressBar } from './components/ScrollReveal';
 import { BRAND } from './data/catalog';
 import { CartItem, CollectionItem, SuperCategory } from './types';
 
@@ -164,6 +165,8 @@ export function App() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <ScrollProgressBar />
+
       {showIntro && (
         <LogoIntro
           targetRef={navLogoTargetRef}
@@ -194,6 +197,8 @@ export function App() {
           }}
         />
 
+        <CraftMarquee />
+
         <CatalogSection
           superCategory={superCategory}
           onSuperCategoryChange={setSuperCategory}
@@ -215,6 +220,8 @@ export function App() {
 
         <InfoSections />
       </main>
+
+      <BackToTopButton />
 
       {/* Floating WhatsApp Quick Button */}
       <a

@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { CheckCircle2, Copy, MessageCircle, Palette, Send, Sparkles } from 'lucide-react';
 import { BRAND, COLLECTIONS } from '../data/catalog';
+import { Reveal } from './ScrollReveal';
 
 export function CustomStudioSection() {
   const [name, setName] = useState('');
@@ -37,7 +38,7 @@ export function CustomStudioSection() {
     <section id="custom-studio" className="py-16 lg:py-20 px-4 sm:px-6 max-w-7xl mx-auto">
       <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         {/* Left Studio Info */}
-        <div className="lg:col-span-5 space-y-6">
+        <Reveal variant="left" className="lg:col-span-5 space-y-6">
           <div>
             <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#8E6319]">
               <Palette className="w-3.5 h-3.5" />
@@ -74,10 +75,10 @@ export function CustomStudioSection() {
               </div>
             ))}
           </div>
-        </div>
+        </Reveal>
 
         {/* Right Bespoke Commission Form */}
-        <div className="lg:col-span-7 card-heritage rounded-3xl p-6 sm:p-8">
+        <Reveal variant="right" delayMs={100} className="lg:col-span-7 card-heritage rounded-3xl p-6 sm:p-8">
           <div className="flex items-center justify-between gap-2 pb-4 mb-5 border-b border-[#C89B3C]/25">
             <div>
               <h3 className="font-display text-2xl font-bold text-[#3D0710]">
@@ -251,7 +252,7 @@ export function CustomStudioSection() {
               </div>
             </div>
           )}
-        </div>
+        </Reveal>
       </div>
     </section>
   );

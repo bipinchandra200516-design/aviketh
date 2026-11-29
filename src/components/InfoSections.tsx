@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, HeartHandshake, MessageCircle, Phone, Sparkles, Star } from 'lucide-react';
 import { BRAND } from '../data/catalog';
-import { BrandMark } from './BrandMark';
+import { Reveal } from './ScrollReveal';
 
 const FAQS = [
   {
@@ -54,7 +54,7 @@ export function InfoSections() {
     <>
       {/* Brand Philosophy: Create • Celebrate • Cherish */}
       <section className="py-16 px-4 sm:px-6 max-w-7xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-12">
+        <Reveal className="text-center max-w-2xl mx-auto mb-12">
           <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#8E6319]">
             How We Work
           </span>
@@ -64,7 +64,7 @@ export function InfoSections() {
           <p className="text-sm text-[#6C4E4E] mt-2">
             From your very first WhatsApp message to the moment your family unwraps each box.
           </p>
-        </div>
+        </Reveal>
 
         <div className="grid md:grid-cols-3 gap-6">
           {[
@@ -83,14 +83,18 @@ export function InfoSections() {
               title: 'Cherish',
               desc: 'Unwrap heirloom-grade decor on your big day and preserve your wedding flowers forever with our archival resin keepsakes.',
             },
-          ].map((item) => (
-            <div key={item.step} className="card-heritage rounded-2xl p-6 relative overflow-hidden">
-              <div className="font-display text-5xl font-bold text-[#C89B3C]/30 leading-none">
+          ].map((item, idx) => (
+            <Reveal
+              key={item.step}
+              delayMs={idx * 110}
+              className="card-heritage rounded-2xl p-6 relative overflow-hidden hover:-translate-y-1"
+            >
+              <div className="font-display text-5xl font-bold text-[#C89B3C]/35 leading-none">
                 {item.step}
               </div>
               <h3 className="font-display text-2xl font-bold text-[#3D0710] mt-2">{item.title}</h3>
               <p className="text-sm text-[#5A3D3D] mt-2 leading-relaxed">{item.desc}</p>
-            </div>
+            </Reveal>
           ))}
         </div>
       </section>
@@ -98,30 +102,34 @@ export function InfoSections() {
       {/* Testimonials */}
       <section className="py-14 bg-[#F6ECE0]/60 border-y border-[#C89B3C]/25 px-4 sm:px-6">
         <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#8E6319] mb-2">
-            <HeartHandshake className="w-4 h-4" />
-            <span>Loved by Families &amp; Teams</span>
-          </div>
-          <h2 className="font-display text-3xl sm:text-4xl font-bold text-center text-[#3D0710] mb-10">
-            Every Detail Speaks Happiness
-          </h2>
+          <Reveal className="text-center mb-10">
+            <div className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#8E6319] mb-2">
+              <HeartHandshake className="w-4 h-4" />
+              <span>Loved by Families &amp; Teams</span>
+            </div>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#3D0710]">
+              Every Detail Speaks Happiness
+            </h2>
+          </Reveal>
 
           <div className="grid md:grid-cols-3 gap-6">
-            {TESTIMONIALS.map((t) => (
-              <blockquote key={t.author} className="card-heritage rounded-2xl p-6 flex flex-col">
-                <div className="flex gap-1 text-[#C89B3C] mb-3">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-[#C89B3C]" />
-                  ))}
-                </div>
-                <p className="text-sm text-[#3D0710] leading-relaxed italic flex-1">
-                  “{t.quote}”
-                </p>
-                <footer className="mt-4 pt-3 border-t border-[#C89B3C]/20">
-                  <div className="text-sm font-bold text-[#580A15]">{t.author}</div>
-                  <div className="text-xs text-[#8E6319]">{t.event}</div>
-                </footer>
-              </blockquote>
+            {TESTIMONIALS.map((t, idx) => (
+              <Reveal key={t.author} delayMs={idx * 100}>
+                <blockquote className="card-heritage rounded-2xl p-6 flex flex-col h-full hover:-translate-y-1">
+                  <div className="flex gap-1 text-[#C89B3C] mb-3">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star key={i} className="w-4 h-4 fill-[#C89B3C]" />
+                    ))}
+                  </div>
+                  <p className="text-sm text-[#3D0710] leading-relaxed italic flex-1">
+                    “{t.quote}”
+                  </p>
+                  <footer className="mt-4 pt-3 border-t border-[#C89B3C]/20">
+                    <div className="text-sm font-bold text-[#580A15]">{t.author}</div>
+                    <div className="text-xs text-[#8E6319]">{t.event}</div>
+                  </footer>
+                </blockquote>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -129,38 +137,40 @@ export function InfoSections() {
 
       {/* FAQ Accordion */}
       <section id="faq" className="py-16 px-4 sm:px-6 max-w-4xl mx-auto">
-        <div className="text-center mb-10">
+        <Reveal className="text-center mb-10">
           <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#8E6319]">
             Questions Answered
           </span>
           <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#3D0710] mt-1">
             Ordering, Customization &amp; Shipping FAQ
           </h2>
-        </div>
+        </Reveal>
 
         <div className="space-y-3">
           {FAQS.map((faq, idx) => {
             const isOpen = openFaq === idx;
             return (
-              <div key={faq.q} className="card-heritage rounded-2xl overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setOpenFaq(isOpen ? null : idx)}
-                  className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer"
-                >
-                  <span className="font-display text-xl font-bold text-[#3D0710]">{faq.q}</span>
-                  <ChevronDown
-                    className={`w-5 h-5 text-[#7A1220] shrink-0 transition-transform ${
-                      isOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-                {isOpen && (
-                  <div className="px-5 pb-4 text-sm text-[#5A3D3D] leading-relaxed border-t border-[#C89B3C]/15 pt-3">
-                    {faq.a}
-                  </div>
-                )}
-              </div>
+              <Reveal key={faq.q} delayMs={idx * 60}>
+                <div className="card-heritage rounded-2xl overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer"
+                  >
+                    <span className="font-display text-xl font-bold text-[#3D0710]">{faq.q}</span>
+                    <ChevronDown
+                      className={`w-5 h-5 text-[#7A1220] shrink-0 transition-transform ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-5 pb-4 text-sm text-[#5A3D3D] leading-relaxed border-t border-[#C89B3C]/15 pt-3">
+                      {faq.a}
+                    </div>
+                  )}
+                </div>
+              </Reveal>
             );
           })}
         </div>
@@ -170,8 +180,14 @@ export function InfoSections() {
       <footer className="bg-maroon-royal text-[#FDF8F0] border-t-4 border-[#C89B3C]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid md:grid-cols-12 gap-8 items-center">
           <div className="md:col-span-5 space-y-3">
-            <div className="flex items-center gap-3">
-              <BrandMark className="w-12 h-12" />
+            <div className="flex items-center gap-3.5">
+              <div className="logo-medallion w-14 h-14 p-1.5 rounded-full shrink-0 flex items-center justify-center">
+                <img
+                  src="/logo-crest.png"
+                  alt={BRAND.name}
+                  className="w-full h-full object-contain"
+                />
+              </div>
               <div>
                 <div className="font-display text-2xl font-bold text-[#F5DC8E]">{BRAND.name}</div>
                 <div className="text-xs uppercase tracking-[0.2em] text-[#FDF8F0]/80">
@@ -228,7 +244,7 @@ export function InfoSections() {
               )}`}
               target="_blank"
               rel="noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#E8C972] text-[#3B080F] text-xs font-bold hover:brightness-105"
+              className="shimmer-sheen w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#E8C972] text-[#3B080F] text-xs font-bold hover:brightness-105"
             >
               <MessageCircle className="w-4 h-4" />
               <span>Chat on WhatsApp</span>

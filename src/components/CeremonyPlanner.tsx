@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Check, MessageCircle, ShoppingBag, Sparkles } from 'lucide-react';
 import { BRAND, CEREMONY_PACKAGES, COLLECTIONS } from '../data/catalog';
 import { CollectionItem } from '../types';
+import { Reveal } from './ScrollReveal';
 
 interface CeremonyPlannerProps {
   onAddSuiteToCart: (items: CollectionItem[], paletteNote: string) => void;
@@ -113,7 +114,8 @@ export function CeremonyPlanner({ onAddSuiteToCart }: CeremonyPlannerProps) {
         </div>
 
         {/* Builder Workspace */}
-        <div className="bg-[#FDF8F0] text-[#2C1414] rounded-3xl p-5 sm:p-8 border border-[#C89B3C]/45 shadow-2xl grid lg:grid-cols-12 gap-8">
+        <Reveal variant="zoom">
+          <div className="bg-[#FDF8F0] text-[#2C1414] rounded-3xl p-5 sm:p-8 border border-[#C89B3C]/45 shadow-2xl grid lg:grid-cols-12 gap-8">
           <div className="lg:col-span-8 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#C89B3C]/25">
               <div>
@@ -251,7 +253,8 @@ export function CeremonyPlanner({ onAddSuiteToCart }: CeremonyPlannerProps) {
               </a>
             </div>
           </div>
-        </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   );

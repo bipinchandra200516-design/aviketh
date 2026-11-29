@@ -49,22 +49,22 @@ export function LogoIntro({ targetRef, onSettlingStart, onComplete }: LogoIntroP
 
         const dx = targetCenterX - flyingCenterX;
         const dy = targetCenterY - flyingCenterY;
-        const scale = Math.max(0.24, Math.min(0.58, tRect.height / Math.max(1, fRect.height)));
+        const scale = Math.max(0.22, Math.min(0.45, tRect.height / Math.max(1, fRect.height)));
 
         setFlyTransform(`translate3d(${dx}px, ${dy}px, 0px) scale(${scale})`);
       }
 
       setPhase('flying');
-    }, 1150);
+    }, 1250);
 
     const settleTimer = window.setTimeout(() => {
       onSettlingStartRef.current();
-    }, 1720);
+    }, 1820);
 
     const doneTimer = window.setTimeout(() => {
       setPhase('done');
       onCompleteRef.current();
-    }, 2050);
+    }, 2150);
 
     return () => {
       cancelAnimationFrame(rafId);
@@ -92,21 +92,21 @@ export function LogoIntro({ targetRef, onSettlingStart, onComplete }: LogoIntroP
       }`}
       aria-label="Aviketh Collections intro animation"
     >
-      {/* Subtle golden glow behind the dropped logo */}
+      {/* Warm golden & maroon radial halo */}
       <div
         aria-hidden="true"
-        className={`absolute w-80 h-80 rounded-full bg-[#E8C972]/25 blur-3xl transition-opacity duration-500 ${
-          phase === 'dropped' ? 'opacity-100' : 'opacity-0'
+        className={`absolute w-96 h-96 rounded-full bg-gradient-to-tr from-[#E8C972]/35 via-[#F5DC8E]/25 to-[#7A1220]/15 blur-3xl transition-opacity duration-500 ${
+          phase === 'dropped' ? 'opacity-100 animate-halo-pulse' : 'opacity-0'
         }`}
       />
 
-      {/* Flying Logo Container */}
+      {/* Flying Medallion + Logo */}
       <div
         ref={flyingBoxRef}
         style={
           phase === 'enter'
             ? {
-                transform: 'translate3d(0px, -170px, 0px) scale(0.72)',
+                transform: 'translate3d(0px, -190px, 0px) scale(0.7)',
                 opacity: 0,
               }
             : phase === 'dropped'
@@ -114,24 +114,27 @@ export function LogoIntro({ targetRef, onSettlingStart, onComplete }: LogoIntroP
                 transform: 'translate3d(0px, 0px, 0px) scale(1)',
                 opacity: 1,
                 transition:
-                  'transform 720ms cubic-bezier(0.22, 1.32, 0.36, 1), opacity 420ms ease-out',
+                  'transform 760ms cubic-bezier(0.22, 1.32, 0.36, 1), opacity 420ms ease-out',
               }
             : {
                 transform: flyTransform,
                 opacity: 0,
                 transition:
-                  'transform 820ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease-in 540ms',
+                  'transform 840ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease-in 560ms',
               }
         }
         className="relative flex flex-col items-center text-center select-none will-change-transform"
       >
-        <img
-          src="/logo.png"
-          alt={BRAND.name}
-          className="w-60 sm:w-76 h-auto drop-shadow-[0_14px_28px_rgba(88,10,21,0.18)]"
-        />
+        <div className="logo-medallion rounded-full p-7 sm:p-9 shadow-[0_24px_60px_-15px_rgba(88,10,21,0.3)] relative">
+          <div className="absolute inset-2 rounded-full border border-[#C89B3C]/40 pointer-events-none" />
+          <img
+            src="/logo.png"
+            alt={BRAND.name}
+            className="w-52 sm:w-64 h-auto drop-shadow-[0_6px_14px_rgba(88,10,21,0.16)]"
+          />
+        </div>
         <div
-          className={`mt-2 text-xs sm:text-sm uppercase tracking-[0.28em] font-semibold text-[#8E6319] transition-opacity duration-300 ${
+          className={`mt-4 inline-flex items-center gap-2 px-4 py-1 rounded-full bg-white/80 border border-[#C89B3C]/40 text-xs sm:text-sm uppercase tracking-[0.26em] font-semibold text-[#7A1220] shadow-sm transition-opacity duration-300 ${
             phase === 'dropped' ? 'opacity-100' : 'opacity-0'
           }`}
         >

@@ -18,10 +18,48 @@
   }
 }
 
+@keyframes marqueeScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+@keyframes haloPulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.05);
+  }
+}
+
 @layer utilities {
   .bg-silk-gradient {
-    background: radial-gradient(circle at top right, rgba(232, 201, 114, 0.18), transparent 45%),
-      radial-gradient(circle at bottom left, rgba(122, 18, 32, 0.08), transparent 45%),
+    background: radial-gradient(circle at top right, rgba(232, 201, 114, 0.22), transparent 45%),
+      radial-gradient(circle at bottom left, rgba(122, 18, 32, 0.09), transparent 45%),
       #FDF8F0;
   }
 
@@ -29,14 +67,80 @@
     background: linear-gradient(135deg, #580A15 0%, #7A1220 55%, #5F0C17 100%);
   }
 
-  .gold-shimmer-border {
-    border-color: rgba(199, 150, 52, 0.45);
+  .text-gold-gradient {
+    background: linear-gradient(120deg, #6E470D 0%, #C89B3C 45%, #8E6319 75%, #580A15 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .logo-medallion {
+    background: radial-gradient(circle at 30% 25%, #FFFDF8 0%, #FBF0DC 65%, #F2DFBE 100%);
+    border: 1.5px solid rgba(200, 155, 60, 0.72);
+    box-shadow:
+      0 6px 20px -6px rgba(88, 10, 21, 0.28),
+      inset 0 0 0 2px rgba(255, 255, 255, 0.75),
+      inset 0 0 12px rgba(200, 155, 60, 0.22);
   }
 
   .card-heritage {
-    background: rgba(255, 252, 247, 0.92);
-    border: 1px solid rgba(199, 150, 52, 0.28);
-    box-shadow: 0 10px 30px -12px rgba(88, 10, 21, 0.1);
+    background: rgba(255, 252, 247, 0.94);
+    border: 1px solid rgba(199, 150, 52, 0.3);
+    box-shadow: 0 12px 32px -14px rgba(88, 10, 21, 0.12);
+    transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 350ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 350ms ease;
+  }
+
+  .card-heritage:hover {
+    border-color: rgba(200, 155, 60, 0.68);
+    box-shadow: 0 20px 40px -16px rgba(88, 10, 21, 0.2);
+  }
+
+  .animate-marquee {
+    display: flex;
+    width: max-content;
+    animation: marqueeScroll 34s linear infinite;
+  }
+
+  .animate-marquee:hover {
+    animation-play-state: paused;
+  }
+
+  .animate-float-slow {
+    animation: floatSlow 5.5s ease-in-out infinite;
+  }
+
+  .animate-float-slow-delayed {
+    animation: floatSlow 6.2s ease-in-out 1.4s infinite;
+  }
+
+  .animate-halo-pulse {
+    animation: haloPulse 3.2s ease-in-out infinite;
+  }
+
+  .shimmer-sheen {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .shimmer-sheen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.55) 50%,
+      transparent 100%
+    );
+    transform: translateX(-120%) skewX(-18deg);
+    pointer-events: none;
+  }
+
+  .shimmer-sheen:hover::after {
+    animation: shimmerSweep 900ms ease-out;
   }
 
   .no-scrollbar::-webkit-scrollbar {
@@ -45,5 +149,14 @@
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-float-slow,
+  .animate-float-slow-delayed,
+  .animate-halo-pulse {
+    animation: none !important;
   }
 }
