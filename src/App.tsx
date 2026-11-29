@@ -7,6 +7,7 @@ import { CustomStudioSection } from './components/CustomStudioSection';
 import { FlyerLightbox, FlyersSection } from './components/FlyersSection';
 import { HeroSection } from './components/HeroSection';
 import { InfoSections } from './components/InfoSections';
+import { LogoIntro } from './components/LogoIntro';
 import { Navbar } from './components/Navbar';
 import { ProductModal } from './components/ProductModal';
 import { BRAND } from './data/catalog';
@@ -44,8 +45,11 @@ export function App() {
   }>({ item: null, variantIdx: 0 });
   const [flyerItem, setFlyerItem] = useState<CollectionItem | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [showIntro, setShowIntro] = useState(true);
+  const [navLogoVisible, setNavLogoVisible] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const navLogoTargetRef = useRef<HTMLAnchorElement | null>(null);
 
   useEffect(() => {
     try {
@@ -160,6 +164,17 @@ export function App() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      {showIntro && (
+        <LogoIntro
+          targetRef={navLogoTargetRef}
+          onSettlingStart={() => setNavLogoVisible(true)}
+          onComplete={() => {
+            setNavLogoVisible(true);
+            setShowIntro(false);
+          }}
+        />
+      )}
+
       <Navbar
         cartCount={cart.length}
         wishlistCount={wishlistIds.length}
@@ -167,6 +182,8 @@ export function App() {
         onToggleWishlistView={handleToggleWishlistView}
         showWishlistOnly={showWishlistOnly}
         onFocusSearch={handleFocusSearch}
+        logoTargetRef={navLogoTargetRef}
+        logoVisible={navLogoVisible}
       />
 
       <main className="flex-1">

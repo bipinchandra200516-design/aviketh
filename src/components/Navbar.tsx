@@ -1,6 +1,5 @@
 import { Heart, Phone, Search, ShoppingBag, Sparkles } from 'lucide-react';
 import { BRAND } from '../data/catalog';
-import { BrandMark } from './BrandMark';
 
 interface NavbarProps {
   cartCount: number;
@@ -9,6 +8,8 @@ interface NavbarProps {
   onToggleWishlistView: () => void;
   showWishlistOnly: boolean;
   onFocusSearch: () => void;
+  logoTargetRef: React.RefObject<HTMLAnchorElement | null>;
+  logoVisible: boolean;
 }
 
 export function Navbar({
@@ -18,6 +19,8 @@ export function Navbar({
   onToggleWishlistView,
   showWishlistOnly,
   onFocusSearch,
+  logoTargetRef,
+  logoVisible,
 }: NavbarProps) {
   return (
     <header className="sticky top-0 z-40">
@@ -43,13 +46,23 @@ export function Navbar({
       {/* Main Nav Bar */}
       <nav className="bg-[#FDF8F0]/92 backdrop-blur-md border-b border-[#C89B3C]/25 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between gap-4">
-          <a href="#top" className="flex items-center gap-3 group shrink-0">
-            <BrandMark className="w-11 h-11 transition-transform duration-300 group-hover:scale-105" />
+          <a
+            ref={logoTargetRef}
+            href="#top"
+            className={`flex items-center gap-2.5 group shrink-0 transition-opacity duration-300 ${
+              logoVisible ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <img
+              src="/logo-crest.png"
+              alt="Aviketh Collections Logo"
+              className="h-11 sm:h-12 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+            />
             <div>
-              <div className="font-display text-2xl font-bold tracking-tight text-[#580A15] leading-none">
+              <div className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#580A15] leading-none">
                 {BRAND.name}
               </div>
-              <div className="text-[11px] uppercase tracking-[0.22em] text-[#8E6319] font-semibold mt-0.5">
+              <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8E6319] font-semibold mt-0.5">
                 {BRAND.tagline}
               </div>
             </div>
