@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Heart, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { ProductCard } from '../components/ProductCard';
 import { QuoteModal } from '../components/QuoteModal';
+import { Reveal } from '../components/ScrollEffects';
 import { useStore } from '../context/StoreContext';
 import { useSeo } from '../lib/seo';
 import { Product } from '../types';
@@ -286,12 +287,13 @@ export function ProductsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredProducts.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              onRequestQuote={(p) => setQuoteProduct(p)}
-            />
+          {filteredProducts.map((product, idx) => (
+            <Reveal key={product.id} delayMs={(idx % 3) * 65} className="h-full">
+              <ProductCard
+                product={product}
+                onRequestQuote={(p) => setQuoteProduct(p)}
+              />
+            </Reveal>
           ))}
         </div>
       )}

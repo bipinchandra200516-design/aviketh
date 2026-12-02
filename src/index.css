@@ -26,6 +26,24 @@
   }
 }
 
+@keyframes marqueeScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
 @layer utilities {
   .bg-silk-canvas {
     background:
@@ -89,11 +107,37 @@
     color: transparent;
   }
 
+  .animate-marquee {
+    display: flex;
+    width: max-content;
+    animation: marqueeScroll 36s linear infinite;
+  }
+
+  .animate-marquee:hover {
+    animation-play-state: paused;
+  }
+
+  .animate-float-gentle {
+    animation: floatGentle 5.5s ease-in-out infinite;
+  }
+
+  .animate-float-gentle-delayed {
+    animation: floatGentle 6.4s ease-in-out 1.2s infinite;
+  }
+
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-float-gentle,
+  .animate-float-gentle-delayed {
+    animation: none !important;
   }
 }

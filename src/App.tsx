@@ -4,6 +4,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { Footer } from './components/Footer';
 import { LogoIntro } from './components/LogoIntro';
 import { Navbar } from './components/Navbar';
+import { BackToTopButton, ScrollProgressBar } from './components/ScrollEffects';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { CartPage } from './pages/CartPage';
 import { CheckoutPage } from './pages/CheckoutPage';
@@ -48,6 +49,7 @@ function AppShell() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FBF5EA]">
+      <ScrollProgressBar />
       <ScrollToTopOnNavigate />
 
       {showIntro && (
@@ -83,6 +85,8 @@ function AppShell() {
       </main>
 
       <Footer />
+
+      <BackToTopButton />
 
       {toast && (
         <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#302116] text-[#FBF5EA] text-xs sm:text-sm font-semibold shadow-2xl border border-[#C6A15A]/55">

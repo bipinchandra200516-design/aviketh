@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -14,6 +14,7 @@ import {
 import { BotanicalDivider } from '../components/BotanicalDivider';
 import { ProductCard } from '../components/ProductCard';
 import { QuoteModal } from '../components/QuoteModal';
+import { ChampagneMarquee, Reveal } from '../components/ScrollEffects';
 import { useStore } from '../context/StoreContext';
 import { useSeo } from '../lib/seo';
 import { buildGeneralEnquiryUrl } from '../lib/whatsapp';
@@ -24,6 +25,27 @@ export function HomePage() {
   const [flyerModal, setFlyerModal] = useState<Collection | null>(null);
   const [quoteProduct, setQuoteProduct] = useState<Product | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [scrollY, setScrollY] = useState(0);
+
+  useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    let rafId = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        setScrollY(Math.min(460, window.scrollY));
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
 
   useSeo({
     title: 'Aviketh Collections — Traditions, Beautifully Curated',
@@ -45,13 +67,16 @@ export function HomePage() {
     { img: '/products/return-4.jpg', label: 'Pichwai Diya Favors', to: '/collections/return-gifts' },
   ];
 
+  const archParallax = Math.round(scrollY * -0.045);
+  const stackParallax = Math.round(scrollY * 0.045);
+
   return (
     <div className="bg-[#FBF5EA]">
       {/* 1. PREMIUM HERO SECTION */}
       <section className="relative overflow-hidden bg-silk-canvas border-b border-[#C6A15A]/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-20 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left Editorial Copy */}
-          <div className="lg:col-span-6 space-y-6">
+          <Reveal variant="left" className="lg:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#F3E5CF] border border-[#C6A15A]/50 text-[#593B22] text-xs font-semibold uppercase tracking-[0.2em]">
               <Sparkles className="w-3.5 h-3.5 text-[#A77B32]" />
               <span>Create • Celebrate • Cherish</span>
@@ -108,11 +133,14 @@ export function HomePage() {
                 <div className="text-[#593B22]">Insured Delivery</div>
               </div>
             </div>
-          </div>
+          </Reveal>
 
-          {/* Right Official Arch Artwork + Product Frame Composition */}
-          <div className="lg:col-span-6 grid grid-cols-12 gap-4 items-center">
-            <div className="col-span-7">
+          {/* Right Official Arch Artwork + Product Frame Composition with Scroll Parallax */}
+          <Reveal variant="right" delayMs={100} className="lg:col-span-6 grid grid-cols-12 gap-4 items-center">
+            <div
+              style={{ transform: `translate3d(0, ${archParallax}px, 0)` }}
+              className="col-span-7 transition-transform duration-150 ease-out will-change-transform"
+            >
               <div className="arch-frame overflow-hidden shadow-xl bg-[#F3E5CF] p-2">
                 <img
                   src="/brand/aviketh-arch-card.jpg"
@@ -121,10 +149,13 @@ export function HomePage() {
                 />
               </div>
             </div>
-            <div className="col-span-5 space-y-4">
+            <div
+              style={{ transform: `translate3d(0, ${stackParallax}px, 0)` }}
+              className="col-span-5 space-y-4 transition-transform duration-150 ease-out will-change-transform"
+            >
               <Link
                 to="/collections/saare-pette"
-                className="block rounded-2xl overflow-hidden border border-[#C6A15A]/55 bg-white shadow-md group"
+                className="animate-float-gentle block rounded-2xl overflow-hidden border border-[#C6A15A]/55 bg-white shadow-md group"
               >
                 <div className="aspect-square overflow-hidden">
                   <img
@@ -141,7 +172,7 @@ export function HomePage() {
 
               <Link
                 to="/collections/ungarala-bindi"
-                className="block rounded-2xl overflow-hidden border border-[#C6A15A]/55 bg-white shadow-md group"
+                className="animate-float-gentle-delayed block rounded-2xl overflow-hidden border border-[#C6A15A]/55 bg-white shadow-md group"
               >
                 <div className="aspect-square overflow-hidden">
                   <img
@@ -156,13 +187,16 @@ export function HomePage() {
                 </div>
               </Link>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
+      {/* SCROLLING CRAFT MARQUEE */}
+      <ChampagneMarquee />
+
       {/* 2. SHOP BY COLLECTION */}
       <section className="py-16 lg:py-20 max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="text-center max-w-2xl mx-auto mb-12">
+        <Reveal className="text-center max-w-2xl mx-auto mb-12">
           <span className="text-xs font-bold uppercase tracking-[0.22em] text-[#A77B32]">
             Shop by Collection
           </span>
@@ -170,45 +204,46 @@ export function HomePage() {
             Curated Worlds of Celebration
           </h2>
           <BotanicalDivider className="mt-4" />
-        </div>
+        </Reveal>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-          {featuredCollections.map((col) => (
-            <Link
-              key={col.id}
-              to={`/collections/${col.slug}`}
-              className="group card-atelier rounded-t-[160px] rounded-b-2xl overflow-hidden flex flex-col"
-            >
-              <div className="aspect-[4/3] overflow-hidden bg-[#F3E5CF]/60 p-3 pb-0">
-                <div className="w-full h-full rounded-t-[140px] overflow-hidden border border-[#C6A15A]/45">
-                  <img
-                    src={col.heroImage}
-                    alt={col.title}
-                    loading="lazy"
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                </div>
-              </div>
-              <div className="p-5 text-center flex-1 flex flex-col justify-between">
-                <div>
-                  <div className="text-[11px] uppercase tracking-widest font-semibold text-[#A77B32]">
-                    {col.categoryName}
+          {featuredCollections.map((col, idx) => (
+            <Reveal key={col.id} delayMs={(idx % 3) * 80} className="h-full">
+              <Link
+                to={`/collections/${col.slug}`}
+                className="group card-atelier rounded-t-[160px] rounded-b-2xl overflow-hidden flex flex-col h-full hover:-translate-y-1.5"
+              >
+                <div className="aspect-[4/3] overflow-hidden bg-[#F3E5CF]/60 p-3 pb-0">
+                  <div className="w-full h-full rounded-t-[140px] overflow-hidden border border-[#C6A15A]/45">
+                    <img
+                      src={col.heroImage}
+                      alt={col.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
                   </div>
-                  <h3 className="font-display text-2xl font-bold text-[#302116] mt-1 group-hover:text-[#A77B32] transition-colors">
-                    {col.title}
-                  </h3>
-                  <p className="text-xs text-[#593B22] mt-1.5 line-clamp-2">{col.subtitle}</p>
                 </div>
-                <div className="mt-4 inline-flex items-center justify-center gap-1.5 text-xs font-bold text-[#302116] group-hover:text-[#A77B32]">
-                  <span>Explore Collection</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                <div className="p-5 text-center flex-1 flex flex-col justify-between">
+                  <div>
+                    <div className="text-[11px] uppercase tracking-widest font-semibold text-[#A77B32]">
+                      {col.categoryName}
+                    </div>
+                    <h3 className="font-display text-2xl font-bold text-[#302116] mt-1 group-hover:text-[#A77B32] transition-colors">
+                      {col.title}
+                    </h3>
+                    <p className="text-xs text-[#593B22] mt-1.5 line-clamp-2">{col.subtitle}</p>
+                  </div>
+                  <div className="mt-4 inline-flex items-center justify-center gap-1.5 text-xs font-bold text-[#302116] group-hover:text-[#A77B32]">
+                    <span>Explore Collection</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </div>
                 </div>
-              </div>
-            </Link>
+              </Link>
+            </Reveal>
           ))}
         </div>
 
-        <div className="text-center mt-10">
+        <Reveal className="text-center mt-10">
           <Link
             to="/collections"
             className="inline-flex items-center gap-2 px-7 py-3 rounded-full border border-[#C6A15A] bg-white text-[#302116] hover:bg-[#F3E5CF] text-sm font-semibold transition-colors"
@@ -216,13 +251,13 @@ export function HomePage() {
             <span>View All {collections.length} Collections</span>
             <ArrowRight className="w-4 h-4 text-[#A77B32]" />
           </Link>
-        </div>
+        </Reveal>
       </section>
 
       {/* 3. FEATURED PRODUCTS */}
       <section className="py-16 bg-[#F3E5CF]/55 border-y border-[#C6A15A]/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <Reveal className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div>
               <span className="text-xs font-bold uppercase tracking-[0.22em] text-[#A77B32]">
                 Signature Creations
@@ -238,15 +273,16 @@ export function HomePage() {
               <span>Browse Full Catalogue</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
-          </div>
+          </Reveal>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {featuredProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onRequestQuote={(p) => setQuoteProduct(p)}
-              />
+            {featuredProducts.map((product, idx) => (
+              <Reveal key={product.id} delayMs={(idx % 3) * 80} className="h-full">
+                <ProductCard
+                  product={product}
+                  onRequestQuote={(p) => setQuoteProduct(p)}
+                />
+              </Reveal>
             ))}
           </div>
         </div>
@@ -255,7 +291,7 @@ export function HomePage() {
       {/* 4. BESTSELLING PRODUCTS */}
       {bestsellingProducts.length > 0 && (
         <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <Reveal className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div>
               <span className="text-xs font-bold uppercase tracking-[0.22em] text-[#A77B32]">
                 Client Favorites
@@ -271,15 +307,16 @@ export function HomePage() {
               <span>Shop All Favorites</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
-          </div>
+          </Reveal>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {bestsellingProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onRequestQuote={(p) => setQuoteProduct(p)}
-              />
+            {bestsellingProducts.map((product, idx) => (
+              <Reveal key={product.id} delayMs={idx * 75} className="h-full">
+                <ProductCard
+                  product={product}
+                  onRequestQuote={(p) => setQuoteProduct(p)}
+                />
+              </Reveal>
             ))}
           </div>
         </section>
@@ -288,7 +325,7 @@ export function HomePage() {
       {/* 5. BRAND STORY */}
       <section className="py-16 lg:py-20 bg-champagne-band border-y border-[#C6A15A]/35">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-5">
+          <Reveal variant="left" className="lg:col-span-5">
             <div className="arch-frame bg-[#FBF5EA] p-6 sm:p-8 text-center shadow-md">
               <img
                 src="/logo.png"
@@ -299,9 +336,9 @@ export function HomePage() {
                 “Every Detail Speaks Happiness!”
               </p>
             </div>
-          </div>
+          </Reveal>
 
-          <div className="lg:col-span-7 space-y-5">
+          <Reveal variant="right" delayMs={100} className="lg:col-span-7 space-y-5">
             <span className="text-xs font-bold uppercase tracking-[0.22em] text-[#A77B32]">
               Our Atelier Story
             </span>
@@ -340,13 +377,13 @@ export function HomePage() {
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* 6. OFFICIAL COLLECTION SHOWCASE (WEB-BASED, NO PDF) */}
       <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="text-center max-w-2xl mx-auto mb-10">
+        <Reveal className="text-center max-w-2xl mx-auto mb-10">
           <span className="text-xs font-bold uppercase tracking-[0.22em] text-[#A77B32]">
             Official Collection Showcase
           </span>
@@ -356,34 +393,35 @@ export function HomePage() {
           <p className="text-sm text-[#593B22] mt-2">
             Tap any flyer to inspect full design boards or jump directly into its collection.
           </p>
-        </div>
+        </Reveal>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
-          {collections.map((col) => (
-            <button
-              key={col.id}
-              type="button"
-              onClick={() => setFlyerModal(col)}
-              className="group relative rounded-2xl overflow-hidden border border-[#C6A15A]/45 bg-white shadow-xs hover:shadow-lg transition-all text-left cursor-pointer"
-            >
-              <div className="aspect-[9/10] overflow-hidden bg-[#FBF5EA]">
-                <img
-                  src={col.flyerImage}
-                  alt={`${col.title} official showcase`}
-                  loading="lazy"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-              <div className="absolute inset-0 bg-[#302116]/0 group-hover:bg-[#302116]/25 transition-colors flex items-center justify-center">
-                <span className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white text-[#302116] text-xs font-bold shadow">
-                  <Expand className="w-3.5 h-3.5 text-[#A77B32]" />
-                  <span>Inspect</span>
-                </span>
-              </div>
-              <div className="p-2.5 border-t border-[#C6A15A]/25">
-                <div className="text-xs font-bold text-[#302116] truncate">{col.title}</div>
-              </div>
-            </button>
+          {collections.map((col, idx) => (
+            <Reveal key={col.id} delayMs={(idx % 5) * 55}>
+              <button
+                type="button"
+                onClick={() => setFlyerModal(col)}
+                className="group relative w-full rounded-2xl overflow-hidden border border-[#C6A15A]/45 bg-white shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all text-left cursor-pointer"
+              >
+                <div className="aspect-[9/10] overflow-hidden bg-[#FBF5EA]">
+                  <img
+                    src={col.flyerImage}
+                    alt={`${col.title} official showcase`}
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                </div>
+                <div className="absolute inset-0 bg-[#302116]/0 group-hover:bg-[#302116]/25 transition-colors flex items-center justify-center">
+                  <span className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white text-[#302116] text-xs font-bold shadow">
+                    <Expand className="w-3.5 h-3.5 text-[#A77B32]" />
+                    <span>Inspect</span>
+                  </span>
+                </div>
+                <div className="p-2.5 border-t border-[#C6A15A]/25">
+                  <div className="text-xs font-bold text-[#302116] truncate">{col.title}</div>
+                </div>
+              </button>
+            </Reveal>
           ))}
         </div>
       </section>
@@ -391,31 +429,33 @@ export function HomePage() {
       {/* 7. TESTIMONIALS */}
       <section className="py-16 bg-[#F3E5CF]/60 border-y border-[#C6A15A]/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-xl mx-auto mb-10">
+          <Reveal className="text-center max-w-xl mx-auto mb-10">
             <span className="text-xs font-bold uppercase tracking-[0.22em] text-[#A77B32]">
               Testimonials
             </span>
             <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#302116] mt-1">
               Trusted by Families &amp; Organizations
             </h2>
-          </div>
+          </Reveal>
 
           <div className="grid md:grid-cols-3 gap-6">
-            {testimonials.map((t) => (
-              <blockquote key={t.id} className="card-atelier rounded-2xl p-6 flex flex-col">
-                <div className="flex gap-1 text-[#C6A15A] mb-3">
-                  {Array.from({ length: t.rating }).map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-[#C6A15A]" />
-                  ))}
-                </div>
-                <p className="text-sm text-[#302116] leading-relaxed italic flex-1">
-                  “{t.quote}”
-                </p>
-                <footer className="mt-4 pt-3 border-t border-[#C6A15A]/25">
-                  <div className="text-sm font-bold text-[#302116]">{t.author}</div>
-                  <div className="text-xs text-[#A77B32]">{t.eventLabel}</div>
-                </footer>
-              </blockquote>
+            {testimonials.map((t, idx) => (
+              <Reveal key={t.id} delayMs={idx * 90} className="h-full">
+                <blockquote className="card-atelier rounded-2xl p-6 flex flex-col h-full">
+                  <div className="flex gap-1 text-[#C6A15A] mb-3">
+                    {Array.from({ length: t.rating }).map((_, i) => (
+                      <Star key={i} className="w-4 h-4 fill-[#C6A15A]" />
+                    ))}
+                  </div>
+                  <p className="text-sm text-[#302116] leading-relaxed italic flex-1">
+                    “{t.quote}”
+                  </p>
+                  <footer className="mt-4 pt-3 border-t border-[#C6A15A]/25">
+                    <div className="text-sm font-bold text-[#302116]">{t.author}</div>
+                    <div className="text-xs text-[#A77B32]">{t.eventLabel}</div>
+                  </footer>
+                </blockquote>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -423,7 +463,7 @@ export function HomePage() {
 
       {/* 8. CURATED CRAFT GALLERY */}
       <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
             <span className="text-xs font-bold uppercase tracking-[0.22em] text-[#A77B32]">
               Visual Craft Gallery
@@ -439,25 +479,26 @@ export function HomePage() {
             <span>Shop All Pieces</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
-        </div>
+        </Reveal>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-          {craftGallery.map((g) => (
-            <Link
-              key={g.label}
-              to={g.to}
-              className="group relative aspect-square rounded-2xl overflow-hidden border border-[#C6A15A]/45 bg-white"
-            >
-              <img
-                src={g.img}
-                alt={g.label}
-                loading="lazy"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#302116]/85 to-transparent p-2.5 text-white text-[11px] font-semibold">
-                {g.label}
-              </div>
-            </Link>
+          {craftGallery.map((g, idx) => (
+            <Reveal key={g.label} delayMs={idx * 55}>
+              <Link
+                to={g.to}
+                className="group relative block aspect-square rounded-2xl overflow-hidden border border-[#C6A15A]/45 bg-white"
+              >
+                <img
+                  src={g.img}
+                  alt={g.label}
+                  loading="lazy"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#302116]/85 to-transparent p-2.5 text-white text-[11px] font-semibold">
+                  {g.label}
+                </div>
+              </Link>
+            </Reveal>
           ))}
         </div>
       </section>
@@ -484,94 +525,99 @@ export function HomePage() {
               desc: 'Turn fresh wedding garlands into crystal-clear resin platters, shadow boxes, and bespoke wall clocks.',
               to: '/collections/resin-art',
             },
-          ].map((card) => (
-            <Link
-              key={card.title}
-              to={card.to}
-              className="bg-[#F3E5CF]/75 hover:bg-[#F3E5CF] rounded-2xl p-6 border border-[#C6A15A]/45 transition-colors flex flex-col justify-between"
-            >
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-widest text-[#A77B32]">
-                  {card.tag}
-                </span>
-                <h3 className="font-display text-2xl font-bold text-[#302116] mt-1">{card.title}</h3>
-                <p className="text-sm text-[#593B22] mt-2 leading-relaxed">{card.desc}</p>
-              </div>
-              <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#302116]">
-                <span>Explore Selection</span>
-                <ArrowRight className="w-3.5 h-3.5 text-[#A77B32]" />
-              </div>
-            </Link>
+          ].map((card, idx) => (
+            <Reveal key={card.title} delayMs={idx * 90} className="h-full">
+              <Link
+                to={card.to}
+                className="bg-[#F3E5CF]/75 hover:bg-[#F3E5CF] rounded-2xl p-6 border border-[#C6A15A]/45 transition-colors flex flex-col justify-between h-full"
+              >
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-[#A77B32]">
+                    {card.tag}
+                  </span>
+                  <h3 className="font-display text-2xl font-bold text-[#302116] mt-1">{card.title}</h3>
+                  <p className="text-sm text-[#593B22] mt-2 leading-relaxed">{card.desc}</p>
+                </div>
+                <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#302116]">
+                  <span>Explore Selection</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#A77B32]" />
+                </div>
+              </Link>
+            </Reveal>
           ))}
         </div>
       </section>
 
       {/* 10. ENQUIRY CTA */}
       <section className="py-16 max-w-5xl mx-auto px-4 sm:px-6">
-        <div className="arch-frame bg-[#F3E5CF] px-6 py-12 sm:px-12 text-center shadow-sm space-y-5">
-          <BotanicalDivider />
-          <h2 className="font-display text-3xl sm:text-5xl font-bold text-[#302116]">
-            Let&apos;s Create Something Beautiful.
-          </h2>
-          <p className="text-sm sm:text-base text-[#593B22] max-w-xl mx-auto leading-relaxed">
-            Planning a wedding suite, bulk return gifts, corporate hampers, or custom Varamaala preservation? Connect directly with our atelier for personalized assistance.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <a
-              href={buildGeneralEnquiryUrl('customisation')}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full btn-gold text-sm font-semibold"
-            >
-              <MessageCircle className="w-4 h-4" />
-              <span>Enquire on WhatsApp</span>
-            </a>
-            <Link
-              to="/contact"
-              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full border border-[#C6A15A] bg-white text-[#302116] hover:bg-[#FBF5EA] text-sm font-semibold"
-            >
-              <span>Open Enquiry Form</span>
-            </Link>
+        <Reveal variant="zoom">
+          <div className="arch-frame bg-[#F3E5CF] px-6 py-12 sm:px-12 text-center shadow-sm space-y-5">
+            <BotanicalDivider />
+            <h2 className="font-display text-3xl sm:text-5xl font-bold text-[#302116]">
+              Let&apos;s Create Something Beautiful.
+            </h2>
+            <p className="text-sm sm:text-base text-[#593B22] max-w-xl mx-auto leading-relaxed">
+              Planning a wedding suite, bulk return gifts, corporate hampers, or custom Varamaala preservation? Connect directly with our atelier for personalized assistance.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <a
+                href={buildGeneralEnquiryUrl('customisation')}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full btn-gold text-sm font-semibold"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>Enquire on WhatsApp</span>
+              </a>
+              <Link
+                to="/contact"
+                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full border border-[#C6A15A] bg-white text-[#302116] hover:bg-[#FBF5EA] text-sm font-semibold"
+              >
+                <span>Open Enquiry Form</span>
+              </Link>
+            </div>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* 11. FAQs */}
       <section className="py-14 max-w-4xl mx-auto px-4 sm:px-6">
-        <div className="text-center mb-10">
+        <Reveal className="text-center mb-10">
           <span className="text-xs font-bold uppercase tracking-[0.22em] text-[#A77B32]">
             Frequently Asked Questions
           </span>
           <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#302116] mt-1">
             Orders, Customisation &amp; Shipping
           </h2>
-        </div>
+        </Reveal>
 
         <div className="space-y-3">
           {faqs.map((faq, idx) => {
             const open = openFaq === idx;
             return (
-              <div key={faq.id} className="card-atelier rounded-2xl overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setOpenFaq(open ? null : idx)}
-                  className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer"
-                >
-                  <span className="font-display text-xl font-bold text-[#302116]">
-                    {faq.question}
-                  </span>
-                  <ChevronDown
-                    className={`w-5 h-5 text-[#A77B32] shrink-0 transition-transform ${
-                      open ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-                {open && (
-                  <div className="px-5 pb-4 text-sm text-[#593B22] leading-relaxed border-t border-[#C6A15A]/20 pt-3">
-                    {faq.answer}
-                  </div>
-                )}
-              </div>
+              <Reveal key={faq.id} delayMs={idx * 55}>
+                <div className="card-atelier rounded-2xl overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(open ? null : idx)}
+                    className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer"
+                  >
+                    <span className="font-display text-xl font-bold text-[#302116]">
+                      {faq.question}
+                    </span>
+                    <ChevronDown
+                      className={`w-5 h-5 text-[#A77B32] shrink-0 transition-transform ${
+                        open ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  {open && (
+                    <div className="px-5 pb-4 text-sm text-[#593B22] leading-relaxed border-t border-[#C6A15A]/20 pt-3">
+                      {faq.answer}
+                    </div>
+                  )}
+                </div>
+              </Reveal>
             );
           })}
         </div>
