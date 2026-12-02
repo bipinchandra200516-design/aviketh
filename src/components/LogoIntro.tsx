@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { BRAND } from '../data/catalog';
 
 interface LogoIntroProps {
   targetRef: React.RefObject<HTMLAnchorElement | null>;
@@ -55,16 +54,16 @@ export function LogoIntro({ targetRef, onSettlingStart, onComplete }: LogoIntroP
       }
 
       setPhase('flying');
-    }, 1250);
+    }, 1050);
 
     const settleTimer = window.setTimeout(() => {
       onSettlingStartRef.current();
-    }, 1820);
+    }, 1580);
 
     const doneTimer = window.setTimeout(() => {
       setPhase('done');
       onCompleteRef.current();
-    }, 2150);
+    }, 1880);
 
     return () => {
       cancelAnimationFrame(rafId);
@@ -85,28 +84,19 @@ export function LogoIntro({ targetRef, onSettlingStart, onComplete }: LogoIntroP
   return (
     <div
       onClick={handleSkip}
-      className={`fixed inset-0 z-50 flex items-center justify-center transition-all duration-700 cursor-pointer ${
+      className={`fixed inset-0 z-50 flex items-center justify-center transition-all duration-600 cursor-pointer ${
         phase === 'flying'
-          ? 'bg-[#FDF8F0]/0 backdrop-blur-none pointer-events-none'
-          : 'bg-[#FDF8F0]/95 backdrop-blur-md'
+          ? 'bg-[#FBF5EA]/0 backdrop-blur-none pointer-events-none'
+          : 'bg-[#FBF5EA]/95 backdrop-blur-md'
       }`}
-      aria-label="Aviketh Collections intro animation"
+      aria-label="Aviketh Collections intro"
     >
-      {/* Warm golden & maroon radial halo */}
-      <div
-        aria-hidden="true"
-        className={`absolute w-96 h-96 rounded-full bg-gradient-to-tr from-[#E8C972]/35 via-[#F5DC8E]/25 to-[#7A1220]/15 blur-3xl transition-opacity duration-500 ${
-          phase === 'dropped' ? 'opacity-100 animate-halo-pulse' : 'opacity-0'
-        }`}
-      />
-
-      {/* Flying Medallion + Logo */}
       <div
         ref={flyingBoxRef}
         style={
           phase === 'enter'
             ? {
-                transform: 'translate3d(0px, -190px, 0px) scale(0.7)',
+                transform: 'translate3d(0px, -150px, 0px) scale(0.75)',
                 opacity: 0,
               }
             : phase === 'dropped'
@@ -114,31 +104,26 @@ export function LogoIntro({ targetRef, onSettlingStart, onComplete }: LogoIntroP
                 transform: 'translate3d(0px, 0px, 0px) scale(1)',
                 opacity: 1,
                 transition:
-                  'transform 760ms cubic-bezier(0.22, 1.32, 0.36, 1), opacity 420ms ease-out',
+                  'transform 680ms cubic-bezier(0.22, 1.25, 0.36, 1), opacity 380ms ease-out',
               }
             : {
                 transform: flyTransform,
                 opacity: 0,
                 transition:
-                  'transform 840ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease-in 560ms',
+                  'transform 780ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease-in 520ms',
               }
         }
         className="relative flex flex-col items-center text-center select-none will-change-transform"
       >
-        <div className="logo-medallion rounded-full p-7 sm:p-9 shadow-[0_24px_60px_-15px_rgba(88,10,21,0.3)] relative">
-          <div className="absolute inset-2 rounded-full border border-[#C89B3C]/40 pointer-events-none" />
+        <div className="arch-frame bg-[#FBF5EA] px-9 py-8 shadow-[0_24px_60px_-20px_rgba(48,33,22,0.28)]">
           <img
             src="/logo.png"
-            alt={BRAND.name}
-            className="w-52 sm:w-64 h-auto drop-shadow-[0_6px_14px_rgba(88,10,21,0.16)]"
+            alt="Aviketh Collections"
+            className="w-52 sm:w-64 h-auto"
           />
-        </div>
-        <div
-          className={`mt-4 inline-flex items-center gap-2 px-4 py-1 rounded-full bg-white/80 border border-[#C89B3C]/40 text-xs sm:text-sm uppercase tracking-[0.26em] font-semibold text-[#7A1220] shadow-sm transition-opacity duration-300 ${
-            phase === 'dropped' ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          {BRAND.tagline}
+          <div className="mt-3 text-xs uppercase tracking-[0.26em] font-semibold text-[#593B22]">
+            Create • Celebrate • Cherish
+          </div>
         </div>
       </div>
     </div>

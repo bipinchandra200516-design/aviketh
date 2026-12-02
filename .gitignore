@@ -1,8 +1,19 @@
 # Dependencies & Build
 node_modules/
 dist/
+dist-server/
 dist-ssr/
 *.local
+*.tsbuildinfo
+
+# Local env & database
+.env
+.env.*
+!.env.example
+data/
+*.db
+*.db-shm
+*.db-wal
 
 # Logs
 npm-debug.log*
