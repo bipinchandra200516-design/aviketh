@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertCircle,
   ArrowRight,
   Minus,
   Plus,
@@ -12,15 +10,6 @@ import {
 import { useStore } from '../context/StoreContext';
 import { formatInr } from '../lib/pricing';
 import { useSeo } from '../lib/seo';
-
-interface ServerCartSummary {
-  subtotalInr: number;
-  shippingInr: number;
-  taxInr: number;
-  discountInr: number;
-  finalAmountInr: number;
-  freeShippingThresholdInr: number;
-}
 
 export function CartPage() {
   const {
@@ -33,66 +22,16 @@ export function CartPage() {
     clearCart,
   } = useStore();
 
-  const [serverSummary, setServerSummary] = useState<ServerCartSummary | null>(null);
-  const [validationError, setValidationError] = useState<string | null>(null);
-  const [validating, setValidating] = useState(false);
-
   useSeo({
     title: 'Shopping Cart',
     description: 'Review your selected handcrafted items, variations, and shipping summary.',
     canonicalPath: '/cart',
   });
 
-  useEffect(() => {
-    if (cart.length === 0) {
-      setServerSummary(null);
-      setValidationError(null);
-      return;
-    }
-
-    let cancelled = false;
-    setValidating(true);
-    setValidationError(null);
-
-    fetch('/api/cart/validate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        items: cart.map((it) => ({
-          productId: it.productId,
-          variationId: it.variationId,
-          quantity: it.quantity,
-          customNote: it.customNote,
-        })),
-      }),
-    })
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Cart validation failed.');
-        return data as ServerCartSummary;
-      })
-      .then((data) => {
-        if (!cancelled) setServerSummary(data);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setValidationError(err instanceof Error ? err.message : 'Unable to validate cart.');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setValidating(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [cart]);
-
-  const localSubtotal = cart.reduce((sum, it) => sum + it.unitPriceInr * it.quantity, 0);
-  const subtotal = serverSummary?.subtotalInr ?? localSubtotal;
-  const threshold = serverSummary?.freeShippingThresholdInr ?? 2500;
-  const shipping = serverSummary?.shippingInr ?? (subtotal >= threshold ? 0 : 150);
-  const finalTotal = serverSummary?.finalAmountInr ?? subtotal + shipping;
+  const threshold = 2500;
+  const subtotal = cart.reduce((sum, it) => sum + it.unitPriceInr * it.quantity, 0);
+  const shipping = subtotal >= threshold || subtotal === 0 ? 0 : 150;
+  const finalTotal = subtotal + shipping;
   const remainingForFreeShipping = Math.max(0, threshold - subtotal);
 
   return (
@@ -134,13 +73,6 @@ export function CartPage() {
         <div className="grid lg:grid-cols-12 gap-8 items-start">
           {/* Left Cart Items */}
           <div className="lg:col-span-8 space-y-4">
-            {validationError && (
-              <div className="p-4 rounded-2xl bg-red-50 border border-red-200 flex items-start gap-2.5 text-sm text-red-900">
-                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-                <span>{validationError}</span>
-              </div>
-            )}
-
             {cart.map((item) => {
               const productMeta = products.find((p) => p.id === item.productId);
               const variations = productMeta?.variations || [];
@@ -182,7 +114,6 @@ export function CartPage() {
                       </button>
                     </div>
 
-                    {/* Variation Selector */}
                     {variations.length > 0 && (
                       <div className="flex flex-wrap items-center gap-2">
                         <label className="text-xs font-semibold text-[#593B22]">Variation:</label>
@@ -207,7 +138,6 @@ export function CartPage() {
                       </div>
                     )}
 
-                    {/* Custom Note */}
                     <input
                       type="text"
                       value={item.customNote}
@@ -216,7 +146,6 @@ export function CartPage() {
                       className="w-full rounded-xl border border-[#C6A15A]/30 bg-[#FBF5EA] px-3 py-2 text-xs text-[#302116] focus:outline-none focus:border-[#A77B32]"
                     />
 
-                    {/* Quantity & Totals */}
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                       <div className="flex items-center gap-3">
                         <div className="inline-flex items-center rounded-xl border border-[#C6A15A]/50 bg-white">
@@ -292,7 +221,7 @@ export function CartPage() {
                 <span className="text-xs font-medium text-[#593B22]">Included</span>
               </div>
               <div className="pt-3 border-t border-[#C6A15A]/35 flex items-baseline justify-between">
-                <span className="font-bold text-[#302116]">Payable Amount</span>
+                <span className="font-bold text-[#302116]">Estimated Total</span>
                 <span className="font-display text-3xl font-bold text-[#302116]">
                   {formatInr(finalTotal)}
                 </span>
@@ -301,18 +230,15 @@ export function CartPage() {
 
             <Link
               to="/checkout"
-              aria-disabled={Boolean(validationError || validating)}
-              className={`w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full btn-gold text-sm font-semibold ${
-                validationError ? 'pointer-events-none opacity-50' : ''
-              }`}
+              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full btn-gold text-sm font-semibold"
             >
-              <span>{validating ? 'Calculating...' : 'Proceed to Checkout'}</span>
+              <span>Proceed to Order &amp; Enquiry</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
 
             <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#593B22]">
               <ShieldCheck className="w-4 h-4 text-[#A77B32]" />
-              <span>Guest checkout • Verified Razorpay security</span>
+              <span>Guest checkout • Direct WhatsApp order confirmation</span>
             </div>
           </div>
         </div>

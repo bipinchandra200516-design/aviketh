@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { CheckCircle2, MessageCircle, Send, X } from 'lucide-react';
+import { buildWhatsAppUrl } from '../lib/whatsapp';
 import { Product } from '../types';
 
 interface QuoteModalProps {
@@ -12,39 +13,29 @@ export function QuoteModal({ product, onClose }: QuoteModalProps) {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ enquiryRef: string; whatsappUrl: string } | null>(null);
+  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
 
   if (!product) return null;
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    setSubmitting(true);
-    setError(null);
-    try {
-      const res = await fetch('/api/enquiries', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          enquiryType: 'quote',
-          productId: product.id,
-          productSku: product.sku,
-          productName: product.name,
-          customerName: name,
-          customerPhone: phone,
-          customerEmail: email,
-          message,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not submit quote request.');
-      setResult(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to submit request.');
-    } finally {
-      setSubmitting(false);
-    }
+    const text = [
+      'Hi Aviketh Collections,',
+      '',
+      'I would like to request a quote for:',
+      `Product Name: ${product.name}`,
+      `Product ID: ${product.sku}`,
+      `Name: ${name.trim()}`,
+      `Phone: ${phone.trim()}`,
+      email.trim() ? `Email: ${email.trim()}` : '',
+      `Specifications: ${message.trim()}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const url = buildWhatsAppUrl(text);
+    setWhatsappUrl(url);
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -73,17 +64,17 @@ export function QuoteModal({ product, onClose }: QuoteModalProps) {
         </div>
 
         <div className="p-6">
-          {result ? (
+          {whatsappUrl ? (
             <div className="space-y-4 text-center py-3">
               <CheckCircle2 className="w-12 h-12 text-emerald-700 mx-auto" />
               <h4 className="font-display text-2xl font-bold text-[#302116]">
-                Quote Request Recorded ({result.enquiryRef})
+                Quote Request Prepared
               </h4>
               <p className="text-sm text-[#593B22]">
-                Continue directly on WhatsApp so our atelier can share exact measurements, designs, and pricing.
+                Click below if WhatsApp didn&apos;t open automatically.
               </p>
               <a
-                href={result.whatsappUrl}
+                href={whatsappUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full btn-gold text-sm font-semibold"
@@ -94,12 +85,6 @@ export function QuoteModal({ product, onClose }: QuoteModalProps) {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              {error && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800">
-                  {error}
-                </div>
-              )}
-
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-[#593B22] mb-1">
                   Full Name *
@@ -158,11 +143,10 @@ export function QuoteModal({ product, onClose }: QuoteModalProps) {
 
               <button
                 type="submit"
-                disabled={submitting}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full btn-gold text-sm font-semibold cursor-pointer disabled:opacity-50"
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full btn-gold text-sm font-semibold cursor-pointer"
               >
                 <Send className="w-4 h-4" />
-                <span>{submitting ? 'Submitting...' : 'Submit Quote Request'}</span>
+                <span>Send Quote on WhatsApp</span>
               </button>
             </form>
           )}

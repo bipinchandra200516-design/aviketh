@@ -1,54 +1,51 @@
 import { FormEvent, useState } from 'react';
 import { CheckCircle2, MessageCircle, PackageSearch, Search } from 'lucide-react';
+import { useStore } from '../context/StoreContext';
 import { formatInr } from '../lib/pricing';
 import { useSeo } from '../lib/seo';
 import { buildOrderSupportUrl } from '../lib/whatsapp';
 import { OrderRecord } from '../types';
 
-const STATUS_TIMELINE = [
-  'Pending Payment',
-  'Confirmed',
-  'Processing',
-  'Ready to Dispatch',
-  'Shipped',
-  'Delivered',
-];
-
 export function OrderTrackingPage() {
+  const { orders } = useStore();
   const [orderRef, setOrderRef] = useState('');
   const [verification, setVerification] = useState('');
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [order, setOrder] = useState<OrderRecord | null>(null);
+  const [matchedOrder, setMatchedOrder] = useState<OrderRecord | null>(null);
 
   useSeo({
     title: 'Order Tracking',
-    description: 'Track your Aviketh Collections order securely with your Order Reference and registered phone or email.',
+    description: 'Check your Aviketh Collections order details or connect on WhatsApp for live status.',
     canonicalPath: '/order-tracking',
   });
 
-  const handleTrack = async (e: FormEvent) => {
+  const handleTrack = (e: FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
-    setOrder(null);
+    setMatchedOrder(null);
 
-    try {
-      const url = `/api/orders/track?orderRef=${encodeURIComponent(
-        orderRef.trim()
-      )}&verification=${encodeURIComponent(verification.trim())}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not locate order.');
-      setOrder(data.order as OrderRecord);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to track order.');
-    } finally {
-      setLoading(false);
+    const refClean = orderRef.trim().toUpperCase();
+    const verClean = verification.trim().toLowerCase();
+    const phoneDigits = verClean.replace(/\D/g, '').slice(-10);
+
+    const found = orders.find((o) => o.orderRef.toUpperCase() === refClean);
+    if (!found) {
+      setError(
+        'Order not found in this browser session. Use the WhatsApp Order Support button below with your Order Reference for instant updates.'
+      );
+      return;
     }
-  };
 
-  const currentStepIdx = order ? STATUS_TIMELINE.indexOf(order.orderStatus) : -1;
+    const matchesEmail = found.customerEmail.toLowerCase() === verClean;
+    const matchesPhone = phoneDigits.length === 10 && found.customerPhone === phoneDigits;
+
+    if (!matchesEmail && !matchesPhone) {
+      setError('Email or mobile number does not match this Order Reference.');
+      return;
+    }
+
+    setMatchedOrder(found);
+  };
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 lg:py-16 space-y-10">
@@ -58,7 +55,7 @@ export function OrderTrackingPage() {
           Track Your Order
         </h1>
         <p className="text-sm text-[#593B22] max-w-lg mx-auto">
-          Enter your Order Reference (e.g. AVK-2026-XXXXXX) along with the email address or 10-digit mobile number used at checkout.
+          Enter your Order Reference (e.g. AVK-2026-XXXXXX) and registered mobile number or email, or request a live update on WhatsApp.
         </p>
       </div>
 
@@ -97,38 +94,48 @@ export function OrderTrackingPage() {
         <div className="sm:col-span-2">
           <button
             type="submit"
-            disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl btn-gold text-sm font-semibold cursor-pointer disabled:opacity-50"
+            className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl btn-gold text-sm font-semibold cursor-pointer"
           >
             <Search className="w-4 h-4" />
-            <span>{loading ? '...' : 'Track'}</span>
+            <span>Check</span>
           </button>
         </div>
       </form>
 
       {error && (
-        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-sm text-red-900 text-center">
-          {error}
+        <div className="p-5 rounded-2xl bg-[#F3E5CF]/70 border border-[#C6A15A]/45 text-center space-y-3">
+          <p className="text-sm text-[#302116]">{error}</p>
+          {orderRef.trim() && (
+            <a
+              href={buildOrderSupportUrl(orderRef.trim().toUpperCase())}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full btn-gold text-xs font-semibold"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Get Live Status on WhatsApp</span>
+            </a>
+          )}
         </div>
       )}
 
-      {order && (
+      {matchedOrder && (
         <div className="card-atelier rounded-3xl p-6 sm:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#C6A15A]/25">
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-[#A77B32]">
-                Order {order.orderRef}
+                Order {matchedOrder.orderRef}
               </div>
-              <h2 className="font-display text-3xl font-bold text-[#302116]">
-                Status: {order.orderStatus}
+              <h2 className="font-display text-3xl font-bold text-[#302116] flex items-center gap-2">
+                <CheckCircle2 className="w-6 h-6 text-emerald-700" />
+                <span>{matchedOrder.orderStatus}</span>
               </h2>
-              <p className="text-xs text-[#593B22]">
-                Payment Status: <strong>{order.paymentStatus}</strong> • Total:{' '}
-                <strong>{formatInr(order.finalAmountInr)}</strong>
+              <p className="text-xs text-[#593B22] mt-1">
+                Total: <strong>{formatInr(matchedOrder.finalAmountInr)}</strong>
               </p>
             </div>
             <a
-              href={buildOrderSupportUrl(order.orderRef)}
+              href={buildOrderSupportUrl(matchedOrder.orderRef)}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full btn-gold text-xs font-semibold"
@@ -138,33 +145,8 @@ export function OrderTrackingPage() {
             </a>
           </div>
 
-          {/* Progress Steps */}
-          <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
-            {STATUS_TIMELINE.map((step, idx) => {
-              const completed = currentStepIdx >= idx;
-              return (
-                <div
-                  key={step}
-                  className={`p-3 rounded-xl border text-center ${
-                    completed
-                      ? 'bg-[#F3E5CF] border-[#A77B32] text-[#302116]'
-                      : 'bg-[#FBF5EA] border-[#C6A15A]/25 text-[#593B22]/55'
-                  }`}
-                >
-                  <CheckCircle2
-                    className={`w-4 h-4 mx-auto mb-1 ${
-                      completed ? 'text-[#A77B32]' : 'text-[#C6A15A]/40'
-                    }`}
-                  />
-                  <div className="text-[11px] font-bold leading-tight">{step}</div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Items */}
           <div className="divide-y divide-[#C6A15A]/20">
-            {order.items.map((it) => (
+            {matchedOrder.items.map((it) => (
               <div key={it.id} className="py-3 flex items-center gap-3">
                 <img
                   src={it.imageUrl}

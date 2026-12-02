@@ -1,45 +1,14 @@
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  CreditCard,
-  Lock,
-  MessageCircle,
-  RefreshCw,
-} from 'lucide-react';
+import { CheckCircle2, MessageCircle } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatInr } from '../lib/pricing';
 import { useSeo } from '../lib/seo';
-import { buildOrderSupportUrl } from '../lib/whatsapp';
+import { buildWhatsAppUrl } from '../lib/whatsapp';
 import { OrderRecord } from '../types';
 
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => {
-      open: () => void;
-      on: (event: string, cb: (resp: { error?: { description?: string } }) => void) => void;
-    };
-  }
-}
-
-function loadRazorpayScript(): Promise<boolean> {
-  return new Promise((resolve) => {
-    if (window.Razorpay) {
-      resolve(true);
-      return;
-    }
-    const script = document.createElement('script');
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-}
-
 export function CheckoutPage() {
-  const { cart, clearCart } = useStore();
+  const { cart, clearCart, saveOrderRecord } = useStore();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState('');
@@ -53,150 +22,21 @@ export function CheckoutPage() {
   const [pinCode, setPinCode] = useState('');
   const [country, setCountry] = useState('India');
   const [notes, setNotes] = useState('');
-
-  const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [paymentConfig, setPaymentConfig] = useState<{
-    configured: boolean;
-    testMode: boolean;
-    message: string;
-  } | null>(null);
-
-  const [createdOrder, setCreatedOrder] = useState<OrderRecord | null>(null);
-  const [paymentFailure, setPaymentFailure] = useState<string | null>(null);
-  const idempotencyKeyRef = useRef<string>(
-    typeof crypto !== 'undefined' && crypto.randomUUID
-      ? crypto.randomUUID()
-      : `idem-${Date.now()}-${Math.random().toString(36).slice(2)}`
-  );
 
   useSeo({
     title: 'Guest Checkout',
-    description: 'Complete your Aviketh Collections order securely via Razorpay.',
+    description: 'Confirm your delivery details and send your Aviketh Collections order on WhatsApp.',
     canonicalPath: '/checkout',
   });
 
-  useEffect(() => {
-    fetch('/api/payments/config')
-      .then((r) => r.json())
-      .then((d) => setPaymentConfig(d))
-      .catch(() => setPaymentConfig(null));
-  }, []);
-
   const subtotal = cart.reduce((sum, it) => sum + it.unitPriceInr * it.quantity, 0);
-  const shipping = subtotal >= 2500 ? 0 : 150;
+  const shipping = subtotal >= 2500 || subtotal === 0 ? 0 : 150;
   const finalAmount = subtotal + shipping;
 
-  const initiateRazorpayPayment = async (order: OrderRecord) => {
-    setPaymentFailure(null);
-    setSubmitting(true);
-
-    try {
-      const rzpRes = await fetch('/api/payments/razorpay/create-order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          orderRef: order.orderRef,
-          trackingToken: order.trackingToken,
-        }),
-      });
-      const rzpData = await rzpRes.json();
-
-      if (!rzpRes.ok) {
-        if (rzpData.code === 'RAZORPAY_NOT_CONFIGURED') {
-          setPaymentFailure(
-            `Order ${order.orderRef} was saved as Pending Payment. Online Razorpay checkout requires RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in server environment variables.`
-          );
-          return;
-        }
-        throw new Error(rzpData.error || 'Could not initiate Razorpay checkout.');
-      }
-
-      const loaded = await loadRazorpayScript();
-      if (!loaded || !window.Razorpay) {
-        throw new Error('Failed to load Razorpay Checkout script.');
-      }
-
-      const rzp = new window.Razorpay({
-        key: rzpData.keyId,
-        amount: rzpData.amountPaise,
-        currency: rzpData.currency,
-        name: 'Aviketh Collections',
-        description: `Order ${order.orderRef}`,
-        image: '/logo-crest.png',
-        order_id: rzpData.razorpayOrderId,
-        prefill: rzpData.prefill,
-        theme: { color: '#C6A15A' },
-        handler: async (response: {
-          razorpay_order_id: string;
-          razorpay_payment_id: string;
-          razorpay_signature: string;
-        }) => {
-          const verifyRes = await fetch('/api/payments/razorpay/verify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              orderRef: order.orderRef,
-              trackingToken: order.trackingToken,
-              ...response,
-            }),
-          });
-          const verifyJson = await verifyRes.json();
-          if (!verifyRes.ok || !verifyJson.verified) {
-            setPaymentFailure(
-              verifyJson.error || 'Server payment verification failed. Please retry.'
-            );
-            return;
-          }
-          clearCart();
-          navigate(`/order-success/${order.orderRef}?token=${order.trackingToken}`);
-        },
-        modal: {
-          ondismiss: async () => {
-            await fetch('/api/payments/razorpay/failure', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                orderRef: order.orderRef,
-                trackingToken: order.trackingToken,
-                razorpayOrderId: rzpData.razorpayOrderId,
-                reason: 'Customer dismissed Razorpay payment modal.',
-              }),
-            });
-            setPaymentFailure(
-              'Payment window was closed before completion. You can retry payment safely below.'
-            );
-          },
-        },
-      });
-
-      rzp.on('payment.failed', async (resp) => {
-        const desc = resp.error?.description || 'Payment declined or failed.';
-        await fetch('/api/payments/razorpay/failure', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            orderRef: order.orderRef,
-            trackingToken: order.trackingToken,
-            razorpayOrderId: rzpData.razorpayOrderId,
-            reason: desc,
-          }),
-        });
-        setPaymentFailure(desc);
-      });
-
-      rzp.open();
-    } catch (err) {
-      setPaymentFailure(err instanceof Error ? err.message : 'Unable to start payment.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleCheckoutSubmit = async (e: FormEvent) => {
+  const handleCheckoutSubmit = (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    setPaymentFailure(null);
 
     if (!/^[6-9]\d{9}$/.test(phone.trim())) {
       setFormError('Please enter a valid 10-digit Indian mobile number.');
@@ -207,53 +47,83 @@ export function CheckoutPage() {
       return;
     }
 
-    setSubmitting(true);
-    try {
-      const orderRes = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          idempotencyKey: idempotencyKeyRef.current,
-          customer: { fullName, email, phone },
-          address: {
-            houseNo,
-            street,
-            landmark,
-            city,
-            state: stateName,
-            pinCode,
-            country,
-          },
-          items: cart.map((it) => ({
-            productId: it.productId,
-            variationId: it.variationId,
-            quantity: it.quantity,
-            customNote: it.customNote,
-          })),
-          notes,
-        }),
-      });
+    const randomHex = Math.random().toString(16).slice(2, 8).toUpperCase();
+    const orderRef = `AVK-${new Date().getFullYear()}-${randomHex}`;
+    const trackingToken = Math.random().toString(36).slice(2, 12);
 
-      const orderJson = await orderRes.json();
-      if (!orderRes.ok) {
-        throw new Error(orderJson.error || 'Could not create order.');
-      }
+    const newOrder: OrderRecord = {
+      id: orderRef,
+      orderRef,
+      trackingToken,
+      customerName: fullName.trim(),
+      customerEmail: email.trim().toLowerCase(),
+      customerPhone: phone.trim(),
+      deliveryAddress: {
+        houseNo: houseNo.trim(),
+        street: street.trim(),
+        landmark: landmark.trim(),
+        city: city.trim(),
+        state: stateName.trim(),
+        pinCode: pinCode.trim(),
+        country: country.trim() || 'India',
+      },
+      subtotalInr: subtotal,
+      shippingInr: shipping,
+      taxInr: 0,
+      discountInr: 0,
+      finalAmountInr: finalAmount,
+      paymentMethod: 'WhatsApp Order Confirmation',
+      paymentStatus: 'Pending',
+      orderStatus: 'Confirmed',
+      notes: notes.trim(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      items: cart.map((it, idx) => ({
+        id: `${orderRef}-${idx + 1}`,
+        productId: it.productId,
+        productSku: it.productSku,
+        productName: it.productName,
+        variationId: it.variationId,
+        variationName: it.variationName,
+        imageUrl: it.imageUrl,
+        unitPriceInr: it.unitPriceInr,
+        quantity: it.quantity,
+        lineTotalInr: it.unitPriceInr * it.quantity,
+        customNote: it.customNote,
+      })),
+      payment: null,
+    };
 
-      const order = orderJson.order as OrderRecord;
-      setCreatedOrder(order);
-      await initiateRazorpayPayment(order);
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Checkout error.');
-      setSubmitting(false);
-    }
+    const waText =
+      `Hi Aviketh Collections,\n\nI would like to confirm my order (${orderRef}):\n` +
+      `Name: ${newOrder.customerName}\n` +
+      `Mobile: ${newOrder.customerPhone}\n` +
+      `Email: ${newOrder.customerEmail}\n` +
+      `Address: ${newOrder.deliveryAddress.houseNo}, ${newOrder.deliveryAddress.street}, ${newOrder.deliveryAddress.city}, ${newOrder.deliveryAddress.state} - ${newOrder.deliveryAddress.pinCode}\n\n` +
+      `Items:\n` +
+      newOrder.items
+        .map(
+          (it, idx) =>
+            `${idx + 1}. ${it.productName} (${it.variationName}) [${it.productSku}] × ${it.quantity} = ${formatInr(
+              it.lineTotalInr
+            )}` + (it.customNote ? `\n   Note: ${it.customNote}` : '')
+        )
+        .join('\n') +
+      `\n\nSubtotal: ${formatInr(subtotal)}\nShipping: ${
+        shipping === 0 ? 'FREE' : formatInr(shipping)
+      }\nTotal: ${formatInr(finalAmount)}` +
+      (notes.trim() ? `\nInstructions: ${notes.trim()}` : '');
+
+    saveOrderRecord(newOrder);
+    clearCart();
+    window.open(buildWhatsAppUrl(waText), '_blank', 'noopener,noreferrer');
+    navigate(`/order-success/${orderRef}`);
   };
 
-  if (cart.length === 0 && !createdOrder) {
+  if (cart.length === 0) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
-        <h1 className="font-display text-4xl font-bold text-[#302116]">
-          Your Cart is Empty
-        </h1>
+        <h1 className="font-display text-4xl font-bold text-[#302116]">Your Cart is Empty</h1>
         <Link to="/products" className="inline-flex px-7 py-3 rounded-full btn-gold text-sm font-semibold">
           Explore Products
         </Link>
@@ -268,12 +138,11 @@ export function CheckoutPage() {
           Guest Checkout • No Account Required
         </span>
         <h1 className="font-display text-4xl sm:text-5xl font-bold text-[#302116] mt-1">
-          Shipping &amp; Payment
+          Delivery &amp; Order Confirmation
         </h1>
       </div>
 
       <div className="grid lg:grid-cols-12 gap-8 items-start">
-        {/* Left Guest Form */}
         <form onSubmit={handleCheckoutSubmit} className="lg:col-span-7 space-y-6">
           {formError && (
             <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-sm text-red-900">
@@ -281,7 +150,6 @@ export function CheckoutPage() {
             </div>
           )}
 
-          {/* Customer Information */}
           <div className="card-atelier rounded-2xl p-5 sm:p-6 space-y-4">
             <h2 className="font-display text-2xl font-bold text-[#302116]">
               1. Customer Information
@@ -332,7 +200,6 @@ export function CheckoutPage() {
             </div>
           </div>
 
-          {/* Delivery Information */}
           <div className="card-atelier rounded-2xl p-5 sm:p-6 space-y-4">
             <h2 className="font-display text-2xl font-bold text-[#302116]">
               2. Delivery Address
@@ -451,82 +318,25 @@ export function CheckoutPage() {
             </div>
           </div>
 
-          {/* Payment Method & Verification Notice */}
           <div className="card-atelier rounded-2xl p-5 sm:p-6 space-y-4">
-            <h2 className="font-display text-2xl font-bold text-[#302116]">
-              3. Payment Method
-            </h2>
-
             <div className="p-4 rounded-xl bg-[#F3E5CF]/70 border border-[#A77B32] flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <CreditCard className="w-5 h-5 text-[#A77B32]" />
-                <div>
-                  <div className="text-sm font-bold text-[#302116]">
-                    Razorpay Secure Online Payment
-                  </div>
-                  <div className="text-xs text-[#593B22]">
-                    UPI, Credit/Debit Cards, NetBanking &amp; Wallets
-                    {paymentConfig?.testMode ? ' (Test Mode)' : ''}
-                  </div>
+              <div>
+                <div className="text-sm font-bold text-[#302116]">
+                  Confirm via WhatsApp Atelier
+                </div>
+                <div className="text-xs text-[#593B22]">
+                  Review color matching &amp; customisation directly on WhatsApp before final payment.
                 </div>
               </div>
-              <CheckCircle2 className="w-5 h-5 text-[#A77B32]" />
+              <CheckCircle2 className="w-5 h-5 text-[#A77B32] shrink-0" />
             </div>
-
-            {paymentConfig && !paymentConfig.configured && (
-              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 leading-relaxed">
-                <strong>Gateway Configuration Notice:</strong> {paymentConfig.message} Submitting will still create your verified database order as <em>Pending Payment</em> so you can pay once keys are active or confirm via WhatsApp.
-              </div>
-            )}
-
-            {paymentFailure && (
-              <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 space-y-3">
-                <div className="flex items-start gap-2.5 text-xs text-amber-950">
-                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
-                  <div>
-                    <div className="font-bold">Payment Not Completed</div>
-                    <p className="mt-0.5">{paymentFailure}</p>
-                  </div>
-                </div>
-
-                {createdOrder && (
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => initiateRazorpayPayment(createdOrder)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full btn-gold text-xs font-semibold cursor-pointer"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span>Retry Razorpay Payment</span>
-                    </button>
-
-                    <a
-                      href={buildOrderSupportUrl(createdOrder.orderRef)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#C6A15A] bg-white text-xs font-semibold text-[#302116]"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5 text-[#A77B32]" />
-                      <span>WhatsApp Support ({createdOrder.orderRef})</span>
-                    </a>
-                  </div>
-                )}
-              </div>
-            )}
 
             <button
               type="submit"
-              disabled={submitting}
-              className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full btn-gold text-sm sm:text-base font-bold cursor-pointer disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full btn-gold text-sm sm:text-base font-bold cursor-pointer"
             >
-              <Lock className="w-4 h-4" />
-              <span>
-                {submitting
-                  ? 'Processing Order...'
-                  : `Confirm & Pay ${formatInr(
-                      createdOrder ? createdOrder.finalAmountInr : finalAmount
-                    )}`}
-              </span>
+              <MessageCircle className="w-4 h-4" />
+              <span>Confirm Order on WhatsApp ({formatInr(finalAmount)})</span>
             </button>
           </div>
         </form>
@@ -534,47 +344,41 @@ export function CheckoutPage() {
         {/* Right Summary */}
         <div className="lg:col-span-5 card-atelier rounded-3xl p-6 space-y-5 sticky top-28">
           <h2 className="font-display text-2xl font-bold text-[#302116] border-b border-[#C6A15A]/25 pb-3">
-            Order Summary ({createdOrder ? createdOrder.items.length : cart.length})
+            Order Summary ({cart.length})
           </h2>
 
           <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
-            {(createdOrder ? createdOrder.items : cart).map((item, idx) => {
-              const name = 'productName' in item ? item.productName : '';
-              const vName = 'variationName' in item ? item.variationName : '';
-              const qty = item.quantity;
-              const line = 'lineTotalInr' in item ? item.lineTotalInr : item.unitPriceInr * item.quantity;
-              return (
-                <div key={idx} className="flex items-center gap-3">
-                  <img
-                    src={item.imageUrl}
-                    alt={name}
-                    className="w-14 h-14 rounded-xl object-cover border border-[#C6A15A]/30 shrink-0"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-bold text-[#302116] truncate">{name}</div>
-                    <div className="text-xs text-[#593B22] truncate">
-                      {vName} × {qty}
-                    </div>
+            {cart.map((item) => (
+              <div key={item.cartKey} className="flex items-center gap-3">
+                <img
+                  src={item.imageUrl}
+                  alt={item.productName}
+                  className="w-14 h-14 rounded-xl object-cover border border-[#C6A15A]/30 shrink-0"
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-bold text-[#302116] truncate">
+                    {item.productName}
                   </div>
-                  <div className="text-sm font-bold text-[#302116]">{formatInr(line)}</div>
+                  <div className="text-xs text-[#593B22] truncate">
+                    {item.variationName} × {item.quantity}
+                  </div>
                 </div>
-              );
-            })}
+                <div className="text-sm font-bold text-[#302116]">
+                  {formatInr(item.unitPriceInr * item.quantity)}
+                </div>
+              </div>
+            ))}
           </div>
 
           <div className="pt-4 border-t border-[#C6A15A]/30 space-y-2 text-sm">
             <div className="flex justify-between text-[#593B22]">
               <span>Subtotal</span>
-              <span className="font-semibold text-[#302116]">
-                {formatInr(createdOrder ? createdOrder.subtotalInr : subtotal)}
-              </span>
+              <span className="font-semibold text-[#302116]">{formatInr(subtotal)}</span>
             </div>
             <div className="flex justify-between text-[#593B22]">
               <span>Shipping</span>
               <span className="font-semibold text-[#302116]">
-                {(createdOrder ? createdOrder.shippingInr : shipping) === 0
-                  ? 'FREE'
-                  : formatInr(createdOrder ? createdOrder.shippingInr : shipping)}
+                {shipping === 0 ? 'FREE' : formatInr(shipping)}
               </span>
             </div>
             <div className="flex justify-between text-[#593B22]">
@@ -582,9 +386,9 @@ export function CheckoutPage() {
               <span className="text-xs">Included</span>
             </div>
             <div className="pt-3 border-t border-[#C6A15A]/35 flex items-baseline justify-between">
-              <span className="font-bold text-[#302116]">Total Payable</span>
+              <span className="font-bold text-[#302116]">Estimated Total</span>
               <span className="font-display text-3xl font-bold text-[#302116]">
-                {formatInr(createdOrder ? createdOrder.finalAmountInr : finalAmount)}
+                {formatInr(finalAmount)}
               </span>
             </div>
           </div>

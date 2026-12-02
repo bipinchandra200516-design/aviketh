@@ -12,7 +12,7 @@ import {
 import { BotanicalDivider } from '../components/BotanicalDivider';
 import { useStore } from '../context/StoreContext';
 import { useSeo } from '../lib/seo';
-import { buildGeneralEnquiryUrl, PHONE_DISPLAY } from '../lib/whatsapp';
+import { buildGeneralEnquiryUrl, buildWhatsAppUrl, PHONE_DISPLAY } from '../lib/whatsapp';
 
 export function AboutPage() {
   useSeo({
@@ -100,11 +100,8 @@ export function ContactPage() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState<{ enquiryRef: string; whatsappUrl: string } | null>(
-    null
-  );
+  const [submittedWaUrl, setSubmittedWaUrl] = useState<string | null>(null);
 
   useSeo({
     title: 'Contact & Custom Enquiries',
@@ -113,30 +110,28 @@ export function ContactPage() {
     canonicalPath: '/contact',
   });
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    setSubmitting(true);
     setError(null);
-    try {
-      const res = await fetch('/api/enquiries', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          enquiryType,
-          customerName: name,
-          customerPhone: phone,
-          customerEmail: email,
-          message,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not submit enquiry.');
-      setSubmitted(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to send enquiry.');
-    } finally {
-      setSubmitting(false);
+    if (!/^[6-9]\d{9}$/.test(phone.trim())) {
+      setError('Please enter a valid 10-digit Indian mobile number.');
+      return;
     }
+    const text = [
+      'Hi Aviketh Collections,',
+      '',
+      `Enquiry Type: ${enquiryType.toUpperCase()}`,
+      `Name: ${name.trim()}`,
+      `Mobile: ${phone.trim()}`,
+      email.trim() ? `Email: ${email.trim()}` : '',
+      `Message: ${message.trim()}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const url = buildWhatsAppUrl(text);
+    setSubmittedWaUrl(url);
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -204,17 +199,17 @@ export function ContactPage() {
           Send an Enquiry
         </h2>
 
-        {submitted ? (
+        {submittedWaUrl ? (
           <div className="p-6 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-4">
             <CheckCircle2 className="w-10 h-10 text-emerald-700 mx-auto" />
             <h3 className="font-display text-2xl font-bold text-[#302116]">
-              Enquiry Saved ({submitted.enquiryRef})
+              Enquiry Ready on WhatsApp
             </h3>
             <p className="text-sm text-[#593B22]">
-              Continue on WhatsApp to share reference photos or finalize details right away.
+              Click below if WhatsApp did not open automatically.
             </p>
             <a
-              href={submitted.whatsappUrl}
+              href={submittedWaUrl}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-full btn-gold text-sm font-semibold"
@@ -304,11 +299,10 @@ export function ContactPage() {
 
             <button
               type="submit"
-              disabled={submitting}
-              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full btn-gold text-sm font-semibold cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full btn-gold text-sm font-semibold cursor-pointer"
             >
               <Send className="w-4 h-4" />
-              <span>{submitting ? 'Sending...' : 'Submit Enquiry'}</span>
+              <span>Send Enquiry via WhatsApp</span>
             </button>
           </form>
         )}

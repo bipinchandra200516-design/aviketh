@@ -1,59 +1,46 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2, MessageCircle, PackageCheck } from 'lucide-react';
+import { useStore } from '../context/StoreContext';
 import { formatInr } from '../lib/pricing';
 import { useSeo } from '../lib/seo';
 import { buildOrderSupportUrl } from '../lib/whatsapp';
-import { OrderRecord } from '../types';
 
 export function OrderSuccessPage() {
   const { id } = useParams<{ id: string }>();
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get('token') || '';
-
-  const [order, setOrder] = useState<OrderRecord | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { orders } = useStore();
+  const order = orders.find((o) => o.orderRef === id);
 
   useSeo({
     title: id ? `Order Confirmation ${id}` : 'Order Confirmation',
-    description: 'View your confirmed Aviketh Collections order summary and payment receipt.',
+    description: 'View your Aviketh Collections order reference and summary.',
   });
 
-  useEffect(() => {
-    if (!id || !token) {
-      setError('Missing order verification token.');
-      setLoading(false);
-      return;
-    }
-
-    fetch(`/api/orders/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`)
-      .then(async (r) => {
-        const data = await r.json();
-        if (!r.ok) throw new Error(data.error || 'Could not load order.');
-        return data.order as OrderRecord;
-      })
-      .then((ord) => setOrder(ord))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to fetch order.'))
-      .finally(() => setLoading(false));
-  }, [id, token]);
-
-  if (loading) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 py-20 text-center text-sm text-[#593B22]">
-        Verifying your order confirmation...
-      </div>
-    );
-  }
-
-  if (error || !order) {
+  if (!order) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
-        <h1 className="font-display text-4xl font-bold text-[#302116]">Order Unavailable</h1>
-        <p className="text-sm text-[#593B22]">{error}</p>
-        <Link to="/order-tracking" className="inline-flex px-6 py-3 rounded-full btn-gold text-sm font-semibold">
-          Track Your Order
-        </Link>
+        <h1 className="font-display text-4xl font-bold text-[#302116]">Order Details</h1>
+        <p className="text-sm text-[#593B22]">
+          Need assistance with an order? Reach us directly on WhatsApp with your reference.
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          {id && (
+            <a
+              href={buildOrderSupportUrl(id)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full btn-gold text-sm font-semibold"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>WhatsApp Support ({id})</span>
+            </a>
+          )}
+          <Link
+            to="/products"
+            className="inline-flex px-6 py-3 rounded-full border border-[#C6A15A] bg-white text-[#302116] text-sm font-semibold"
+          >
+            Continue Shopping
+          </Link>
+        </div>
       </div>
     );
   }
@@ -69,7 +56,7 @@ export function OrderSuccessPage() {
           Thank You, {order.customerName}!
         </h1>
         <p className="text-sm text-[#593B22] max-w-xl mx-auto">
-          Your order is recorded with status <strong>{order.orderStatus}</strong> ({order.paymentStatus} payment). Save your Order Reference <strong>{order.orderRef}</strong> to track progress anytime.
+          Your order summary has been prepared with reference <strong>{order.orderRef}</strong>. Our atelier will confirm customisation and dispatch timelines via WhatsApp.
         </p>
       </div>
 
@@ -91,19 +78,7 @@ export function OrderSuccessPage() {
         </div>
 
         <div className="card-atelier rounded-2xl p-5 space-y-2 text-sm">
-          <h2 className="font-display text-2xl font-bold text-[#302116]">Payment Receipt</h2>
-          <div className="flex justify-between">
-            <span className="text-[#593B22]">Status</span>
-            <span className="font-bold text-[#302116]">{order.paymentStatus}</span>
-          </div>
-          {order.payment?.razorpayPaymentId && (
-            <div className="flex justify-between">
-              <span className="text-[#593B22]">Payment ID</span>
-              <span className="font-mono text-xs text-[#302116]">
-                {order.payment.razorpayPaymentId}
-              </span>
-            </div>
-          )}
+          <h2 className="font-display text-2xl font-bold text-[#302116]">Summary</h2>
           <div className="flex justify-between">
             <span className="text-[#593B22]">Subtotal</span>
             <span>{formatInr(order.subtotalInr)}</span>
@@ -113,15 +88,14 @@ export function OrderSuccessPage() {
             <span>{order.shippingInr === 0 ? 'FREE' : formatInr(order.shippingInr)}</span>
           </div>
           <div className="pt-2 border-t border-[#C6A15A]/30 flex justify-between font-bold text-lg text-[#302116]">
-            <span>Total Paid</span>
+            <span>Estimated Total</span>
             <span>{formatInr(order.finalAmountInr)}</span>
           </div>
         </div>
       </div>
 
-      {/* Purchased Items */}
       <div className="card-atelier rounded-2xl p-5 sm:p-6 space-y-4">
-        <h2 className="font-display text-2xl font-bold text-[#302116]">Purchased Items</h2>
+        <h2 className="font-display text-2xl font-bold text-[#302116]">Selected Items</h2>
         <div className="divide-y divide-[#C6A15A]/20">
           {order.items.map((it) => (
             <div key={it.id} className="py-3 flex items-center gap-4">

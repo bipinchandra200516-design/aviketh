@@ -1,9 +1,18 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import {
+  CATEGORIES,
+  COLLECTIONS,
+  FAQS,
+  PRODUCTS,
+  SITE_SETTINGS,
+  TESTIMONIALS,
+} from '../data/catalog';
+import {
   CartEntry,
   Category,
   Collection,
   FaqItem,
+  OrderRecord,
   Product,
   ProductVariation,
   Testimonial,
@@ -20,6 +29,7 @@ interface StoreContextValue {
   siteSettings: Record<string, string>;
   cart: CartEntry[];
   wishlistIds: string[];
+  orders: OrderRecord[];
   toast: string | null;
   showToast: (msg: string) => void;
   addToCart: (params: {
@@ -34,23 +44,16 @@ interface StoreContextValue {
   removeFromCart: (cartKey: string) => void;
   clearCart: () => void;
   toggleWishlist: (productId: string) => void;
-  refreshCatalog: () => Promise<void>;
+  saveOrderRecord: (order: OrderRecord) => void;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
 const CART_KEY = 'aviketh_ecommerce_cart_v2';
 const WISHLIST_KEY = 'aviketh_wishlist_v2';
+const ORDERS_KEY = 'aviketh_orders_v2';
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [collections, setCollections] = useState<Collection[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
-  const [faqs, setFaqs] = useState<FaqItem[]>([]);
-  const [siteSettings, setSiteSettings] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<string | null>(null);
 
   const [cart, setCart] = useState<CartEntry[]>(() => {
@@ -71,36 +74,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   });
 
+  const [orders, setOrders] = useState<OrderRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem(ORDERS_KEY);
+      return saved ? (JSON.parse(saved) as OrderRecord[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     window.setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev));
     }, 3000);
   }, []);
-
-  const refreshCatalog = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch('/api/catalog');
-      if (!res.ok) throw new Error('Unable to load product catalogue.');
-      const data = await res.json();
-      setCategories(data.categories || []);
-      setCollections(data.collections || []);
-      setProducts(data.products || []);
-      setTestimonials(data.testimonials || []);
-      setFaqs(data.faqs || []);
-      setSiteSettings(data.siteSettings || {});
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Network error loading catalogue.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    refreshCatalog();
-  }, [refreshCatalog]);
 
   useEffect(() => {
     try {
@@ -117,6 +105,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // ignore storage errors
     }
   }, [wishlistIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+    } catch {
+      // ignore storage errors
+    }
+  }, [orders]);
 
   const addToCart: StoreContextValue['addToCart'] = ({
     product,
@@ -199,7 +195,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const newKey = `${target.productId}::${variation.id}`;
       const newPrice = variation.priceInr ?? target.unitPriceInr;
 
-      // Merge if destination variation already exists in cart
       const duplicate = prev.find((it) => it.cartKey === newKey && it.cartKey !== cartKey);
       if (duplicate) {
         return prev
@@ -245,19 +240,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const saveOrderRecord = (order: OrderRecord) => {
+    setOrders((prev) => [order, ...prev.filter((o) => o.orderRef !== order.orderRef)]);
+  };
+
   return (
     <StoreContext.Provider
       value={{
-        loading,
-        error,
-        categories,
-        collections,
-        products,
-        testimonials,
-        faqs,
-        siteSettings,
+        loading: false,
+        error: null,
+        categories: CATEGORIES,
+        collections: COLLECTIONS,
+        products: PRODUCTS,
+        testimonials: TESTIMONIALS,
+        faqs: FAQS,
+        siteSettings: SITE_SETTINGS,
         cart,
         wishlistIds,
+        orders,
         toast,
         showToast,
         addToCart,
@@ -267,7 +267,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         removeFromCart,
         clearCart,
         toggleWishlist,
-        refreshCatalog,
+        saveOrderRecord,
       }}
     >
       {children}
